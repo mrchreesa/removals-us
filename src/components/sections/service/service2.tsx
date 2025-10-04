@@ -1,0 +1,44 @@
+"use client";
+import MainBtn from "@/components/shared/button/main-btn";
+import Service2Card from "@/components/shared/card/service2-card";
+import SectionTitle from "@/components/shared/section/section-title";
+import { Service2CardData } from "@/data/service2-card-seeds";
+import React from "react";
+
+import "swiper/css";
+import "swiper/css/pagination";
+
+function Service2({}) {
+	return (
+		<div className="service-area service-2 gray-bg section-padding pt-200">
+			<div className="container">
+				<div className="row">
+					<div className="col-12 col-lg-5">
+						<SectionTitle subTitle="Professional & Reliable Service Solutions!" title="Explore Our Services" />
+					</div>
+					<div className="col-lg-6 offset-lg-1">
+						<div className="feature-right-content">
+							<p>We offer a comprehensive range of professional services designed to meet all your needs. From home removals and courier services to specialized deliveries, our experienced team ensures quality and reliability in every project.</p>
+							<p>Browse through our service options below and easily book the service that fits your requirements. Get instant quotes and schedule your service with just a few clicks.</p>
+							<div className="service-cta">
+								<h6 style={{ color: "#0984e3", fontWeight: "600", marginTop: "20px" }}>👇 Select and book your service below</h6>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div className="service-item-wrap mt-30">
+					<div className="row">
+						{Service2CardData &&
+							Service2CardData.map((item, i) => (
+								<div className="col-md-6 col-12 mb-4" key={i}>
+									<Service2Card service2CardData={item} />
+								</div>
+							))}
+					</div>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+export default Service2;
