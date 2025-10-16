@@ -2,7 +2,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
 
 .courier-service-form {
-	max-width: 1400px;
+	max-width: 1200px;
 	margin: 0 auto;
 	padding: 60px 30px;
 	font-family: "Inter", system-ui, -apple-system, sans-serif;
@@ -350,12 +350,16 @@
 .selected-items-sidebar {
 	background: white;
 	border-radius: 20px;
-	padding: 28px;
+	padding: 18px;
 	position: sticky;
-	top: 20px;
+	top: 100px;
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
 	border: 2px solid #f1f5f9;
 	min-height: 400px;
+	align-self: start;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
 }
 
 .sidebar-header {
@@ -378,7 +382,7 @@
 }
 
 .items-count {
-	background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+	background: linear-gradient(135deg, #0984e3 0%, #764ba2 100%);
 	color: white;
 	padding: 6px 12px;
 	border-radius: 20px;
@@ -425,7 +429,7 @@
 }
 
 .selected-item {
-	padding: 20px;
+	padding: 10px;
 	background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
 	border-radius: 16px;
 	border: 2px solid #e2e8f0;
@@ -468,15 +472,15 @@
 .quantity-controls {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 8px;
 	background: white;
 }
 
 .qty-btn {
-	width: 32px;
-	height: 32px;
+	width: 26px;
+	height: 26px;
 	border: none;
-	background: #667eea;
+	background: #0984e3;
 	color: white;
 	border-radius: 8px;
 	cursor: pointer;
@@ -505,8 +509,8 @@
 }
 
 .edit-btn {
-	width: 36px;
-	height: 36px;
+	width: 26px;
+	height: 26px;
 	border: 2px solid #e2e8f0;
 	background: white;
 	color: #64748b;
@@ -524,6 +528,38 @@
 	border-color: #ef4444;
 	color: white;
 	transform: scale(1.05);
+}
+
+/* Sidebar Footer & Subtotal */
+.sidebar-footer {
+	margin-top: 24px;
+	padding-top: 20px;
+	border-top: 2px solid #f1f5f9;
+}
+
+.subtotal-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 16px;
+	background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+	border-radius: 12px;
+	margin-bottom: 8px;
+}
+
+.subtotal-label {
+	font-size: 16px;
+	font-weight: 700;
+	color: #475569;
+}
+
+.subtotal-amount {
+	font-size: 24px;
+	font-weight: 800;
+	background: linear-gradient(135deg, #0984e3 0%, #764ba2 100%);
+	-webkit-background-clip: text;
+	-webkit-text-fill-color: transparent;
+	background-clip: text;
 }
 
 /* Enhanced Get Prices Button */

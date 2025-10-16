@@ -1,5 +1,17 @@
 import { MdWeekend, MdKitchen, MdSingleBed, MdInventory2, MdYard, MdReportProblem } from "react-icons/md";
 import { ReactElement } from "react";
+import itemsData from "../../public/items.json";
+
+interface IRawItem {
+	Category: string;
+	Item: string;
+	["Price (ex VAT)"]: number;
+}
+
+const itemsByCategory = (categoryName: string): string[] => {
+	const normalized = categoryName.trim().toLowerCase();
+	return (itemsData as IRawItem[]).filter((entry) => entry.Category.trim().toLowerCase() === normalized).map((entry) => entry.Item);
+};
 
 export interface IMovingItem {
 	id: string;
@@ -18,33 +30,42 @@ export const MovingCategoriesData: IMovingCategory[] = [
 	{
 		name: "Living room",
 		icon: <img src="/img/categories/livingroom.png" alt="Living room" className="rounded-xl" />,
-		items: ["2-Seater Sofa", "3-Seater Sofa", "Corner Sofa", "Armchair", "Recliner", "Coffee Table", "TV Stand", "Bookcase", "Sideboard", "Rug (Large)"],
+		items: itemsByCategory("Living room"),
 	},
 	{
 		name: "Kitchen",
 		icon: <img src="/img/categories/kitchen.png" alt="Kitchen" className="rounded-xl" />,
-		items: ["Fridge Freezer", "American Fridge Freezer", "Under-counter Fridge", "Freezer", "Dishwasher", "Washing Machine", "Tumble Dryer", "Microwave", "Oven / Cooker", "Dining Table & Chairs"],
+		items: itemsByCategory("Kitchen"),
 	},
 	{
 		name: "Bedroom",
 		icon: <img src="/img/categories/bedroom.png" alt="Bedroom" className="rounded-xl" />,
-		items: ["Single Bed", "Double Bed", "King Size Bed", "Super King Bed", "Mattress Only", "Wardrobe (Single)", "Wardrobe (Double)", "Chest of Drawers", "Bedside Table", "Dressing Table"],
+		items: itemsByCategory("Bedroom"),
+	},
+	{
+		name: "Bathroom",
+		icon: <img src="/img/categories/bathroom.png" alt="Bathroom" className="rounded-xl" />,
+		items: itemsByCategory("Bathroom"),
 	},
 	{
 		name: "Boxes",
 		icon: <img src="/img/categories/boxes.png" alt="Boxes" className="rounded-xl" />,
-		items: ["Small Box", "Medium Box", "Large Box", "Extra Large Box", "Wardrobe Box", "Plastic Crate"],
+		items: itemsByCategory("Boxes"),
 	},
 	{
 		name: "Garden",
 		icon: <img src="/img/categories/garden.png" alt="Garden" className="rounded-xl" />,
-		items: ["Garden Table", "Garden Chairs (x2)", "Garden Bench", "BBQ", "Lawn Mower", "Bicycle", "Outdoor Storage Box", "Plant Pot (Large)"],
+		items: itemsByCategory("Garden"),
+	},
+	{
+		name: "Car Parts",
+		icon: <img src="/img/categories/car-parts.png" alt="Car Parts" className="rounded-xl" />,
+		items: itemsByCategory("Car Parts"),
 	},
 	{
 		name: "Other",
 		icon: <img src="/img/categories/others.png" alt="Other" className="rounded-xl" />,
-		items: ["Upright Piano", "Grand Piano", "Pool Table", "Safe (Heavy)", "Fish Tank (Large)", "Large Glass Panel / Mirror", "Artwork / Fragile Item"],
+		items: itemsByCategory("Other"),
 	},
 ];
-
-export const FloorOptions = ["Ground floor", "1st floor", "2nd floor", "3rd floor", "4th floor", "5th floor & above"];
+export const FloorOptions = ["Ground", "1st floor", "2nd floor", "3rd floor", "4th floor", "5th floor"];

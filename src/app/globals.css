@@ -2826,7 +2826,7 @@ ul.service-list li i {
 }
 /* Service 02 */
 .service-area.service-2 {
-	padding-top: 100px;
+	padding-top: 50px;
 }
 @media (max-width: 767px) {
 	.service-area.service-2 {
@@ -3713,6 +3713,20 @@ ul.service-list li i {
 }
 .testimonial-img img {
 	border-radius: 50%;
+}
+
+.testimonial-avatar {
+	width: 57px;
+	height: 57px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: white;
+	font-size: 20px;
+	font-weight: 700;
+	text-transform: uppercase;
+	user-select: none;
 }
 
 .testimonial-content {
@@ -6410,5 +6424,104 @@ textarea:-ms-input-placeholder {
 
 	.service-card-animated:hover {
 		transform: perspective(1000px) rotateX(2deg) rotateY(-2deg) translateY(-5px) scale(1.02);
+	}
+}
+
+/* Terms and Conditions Page Styles */
+.terms-section {
+	background: #f8f9fa;
+}
+
+.terms-content {
+	background: #ffffff;
+	padding: 40px;
+	border-radius: 10px;
+	box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+.terms-content h2 {
+	color: #0984e3;
+	font-weight: 700;
+	font-size: 28px;
+	margin-bottom: 20px;
+	font-family: var(--font-urbanist);
+}
+
+.terms-content h3 {
+	color: #2c3e50;
+	font-weight: 600;
+	font-size: 20px;
+	margin-top: 20px;
+}
+
+.terms-content p {
+	color: #555;
+	line-height: 1.8;
+	font-size: 16px;
+	margin-bottom: 15px;
+}
+
+.terms-content ul {
+	padding-left: 25px;
+	margin-bottom: 20px;
+}
+
+.terms-content ul li {
+	color: #555;
+	line-height: 1.8;
+	margin-bottom: 10px;
+	list-style-type: disc;
+}
+
+.terms-content a {
+	color: #0984e3;
+	text-decoration: underline;
+	transition: color 0.3s ease;
+}
+
+.terms-content a:hover {
+	color: #0652a5;
+}
+
+.terms-content hr {
+	border: 0;
+	height: 2px;
+	background: linear-gradient(to right, transparent, #0984e3, transparent);
+	margin: 40px 0;
+}
+
+.terms-content .alert-success {
+	background-color: #d4edda;
+	border: 1px solid #c3e6cb;
+	border-radius: 8px;
+	padding: 20px;
+	color: #155724;
+}
+
+.terms-content .alert-success h3 {
+	color: #155724;
+	margin-bottom: 15px;
+}
+
+.terms-content .alert-success ul {
+	margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+	.terms-content {
+		padding: 25px;
+	}
+
+	.terms-content h2 {
+		font-size: 24px;
+	}
+
+	.terms-content h3 {
+		font-size: 18px;
+	}
+
+	.terms-content p,
+	.terms-content ul li {
+		font-size: 15px;
 	}
 }

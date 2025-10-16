@@ -13,7 +13,7 @@ function Home2({}) {
 		<div>
 			<Hero2 />
 			<Feature2 />
-			<Service2 />
+			<Service2 contentWidth="60%" />
 			<About2 />
 			<Project2 />
 			<Process2 />

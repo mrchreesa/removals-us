@@ -7,6 +7,7 @@ interface LocationState {
 	dropoffAddress: string;
 	pickupFloor?: string;
 	dropoffFloor?: string;
+	routeDistance?: number; // Distance in miles
 }
 
 interface LocationContextType {
@@ -15,6 +16,7 @@ interface LocationContextType {
 	setDropoffAddress: (address: string) => void;
 	setPickupFloor: (floor: string) => void;
 	setDropoffFloor: (floor: string) => void;
+	setRouteDistance: (distance: number, duration: number) => void;
 	clearLocations: () => void;
 	hasLocations: boolean;
 }
@@ -57,12 +59,17 @@ export const LocationProvider: React.FC<LocationProviderProps> = ({ children }) 
 		setLocationState((prev) => ({ ...prev, dropoffFloor: floor }));
 	};
 
+	const setRouteDistance = (distance: number, duration: number) => {
+		setLocationState((prev) => ({ ...prev, routeDistance: distance, routeDuration: duration }));
+	};
+
 	const clearLocations = () => {
 		setLocationState({
 			pickupAddress: "",
 			dropoffAddress: "",
 			pickupFloor: "Ground floor",
 			dropoffFloor: "Ground floor",
+			routeDistance: undefined,
 		});
 	};
 
@@ -74,6 +81,7 @@ export const LocationProvider: React.FC<LocationProviderProps> = ({ children }) 
 		setDropoffAddress,
 		setPickupFloor,
 		setDropoffFloor,
+		setRouteDistance,
 		clearLocations,
 		hasLocations,
 	};

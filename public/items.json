@@ -1,0 +1,467 @@
+[
+	{
+		"Category": "Living Room",
+		"Item": "2-Seater Sofa",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Living Room",
+		"Item": "3-Seater Sofa",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Corner Sofa (Small)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Corner Sofa (Large)",
+		"Price (ex VAT)": 99
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Armchair",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Recliner Chair",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Coffee Table",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Side Table",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Living Room",
+		"Item": "TV Stand (Small)",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Living Room",
+		"Item": "TV Stand (Large)",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Bookcase (Medium)",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Display Cabinet (Glass)",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Mirror (Large)",
+		"Price (ex VAT)": 35
+	},
+	{
+		"Category": "Living Room",
+		"Item": "Rug (Rolled)",
+		"Price (ex VAT)": 30
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Fridge Freezer (Tall)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "American Fridge Freezer",
+		"Price (ex VAT)": 119
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Under-Counter Fridge",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Washing Machine",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Tumble Dryer",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Dishwasher (Full-size)",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Cooker (60cm)",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Range Cooker (90cm)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Microwave",
+		"Price (ex VAT)": 30
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Dining Table (6-Seater)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Kitchen",
+		"Item": "Dining Chair",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Bathroom",
+		"Item": "Bathroom Cabinet (Wall)",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Bathroom",
+		"Item": "Freestanding Bathroom Unit",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Bathroom",
+		"Item": "Laundry Basket",
+		"Price (ex VAT)": 30
+	},
+	{
+		"Category": "Bathroom",
+		"Item": "Mirror (Bathroom)",
+		"Price (ex VAT)": 25
+	},
+	{
+		"Category": "Bedroom",
+		"Item": "Bed Frame (Double)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Bedroom",
+		"Item": "Bed Frame (King)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Bedroom",
+		"Item": "Mattress (Double)",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Bedroom",
+		"Item": "Mattress (King)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Bedroom",
+		"Item": "Wardrobe (2-Door)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Bedroom",
+		"Item": "Wardrobe (3-Door)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Bedroom",
+		"Item": "Chest of Drawers (Large)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Bedroom",
+		"Item": "Bedside Table",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Bedroom",
+		"Item": "Dressing Table",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Boxes",
+		"Item": "Small Box",
+		"Price (ex VAT)": 25
+	},
+	{
+		"Category": "Boxes",
+		"Item": "Medium Box",
+		"Price (ex VAT)": 30
+	},
+	{
+		"Category": "Boxes",
+		"Item": "Large Box",
+		"Price (ex VAT)": 35
+	},
+	{
+		"Category": "Boxes",
+		"Item": "Wardrobe Box",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Boxes",
+		"Item": "Suitcase (Large)",
+		"Price (ex VAT)": 30
+	},
+	{
+		"Category": "Boxes",
+		"Item": "Black Bags (x4)",
+		"Price (ex VAT)": 30
+	},
+	{
+		"Category": "Boxes",
+		"Item": "Mirror Box (Large)",
+		"Price (ex VAT)": 35
+	},
+	{
+		"Category": "Garden",
+		"Item": "Garden Chair",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Garden",
+		"Item": "Garden Table (6-Seater)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Garden",
+		"Item": "Rattan Sofa (2-Seat)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Garden",
+		"Item": "BBQ (Large)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Garden",
+		"Item": "Lawn Mower",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Garden",
+		"Item": "Strimmer",
+		"Price (ex VAT)": 30
+	},
+	{
+		"Category": "Garden",
+		"Item": "Bicycle (Adult)",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Garden",
+		"Item": "Electric Scooter",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Garden",
+		"Item": "Parasol & Base",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Front Bumper",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Rear Bumper",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Bonnet / Hood",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Boot / Tailgate",
+		"Price (ex VAT)": 79
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Front Door (bare)",
+		"Price (ex VAT)": 49
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Rear Door (bare)",
+		"Price (ex VAT)": 49
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Wing / Fender",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Side Skirt (pair)",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Headlight (pair)",
+		"Price (ex VAT)": 35
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Tail Light (pair)",
+		"Price (ex VAT)": 35
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Tyres (Set of 4)",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Alloy Wheels (Set of 4)",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Brake Discs & Pads (set)",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Suspension Struts (pair)",
+		"Price (ex VAT)": 49
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Driveshaft",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Differential",
+		"Price (ex VAT)": 79
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Engine (small 4-cyl)",
+		"Price (ex VAT)": 99
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Engine (large 6/8-cyl)",
+		"Price (ex VAT)": 119
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Gearbox (manual)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Gearbox (auto)",
+		"Price (ex VAT)": 99
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Exhaust System (full)",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Radiator",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Intercooler",
+		"Price (ex VAT)": 49
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Turbocharger",
+		"Price (ex VAT)": 49
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Starter Motor",
+		"Price (ex VAT)": 35
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Alternator",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Car Battery",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Front Seats (pair)",
+		"Price (ex VAT)": 79
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Rear Bench Seat",
+		"Price (ex VAT)": 79
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Dashboard (bare)",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Steering Wheel & Airbag",
+		"Price (ex VAT)": 39
+	},
+	{
+		"Category": "Car Parts",
+		"Item": "Carpet Set / Mats",
+		"Price (ex VAT)": 35
+	},
+	{
+		"Category": "Other",
+		"Item": "Office Desk (Large)",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Other",
+		"Item": "Office Chair (Executive)",
+		"Price (ex VAT)": 59
+	},
+	{
+		"Category": "Other",
+		"Item": "Treadmill (Folding)",
+		"Price (ex VAT)": 99
+	},
+	{
+		"Category": "Other",
+		"Item": "Exercise Bike",
+		"Price (ex VAT)": 89
+	},
+	{
+		"Category": "Other",
+		"Item": "Upright Piano",
+		"Price (ex VAT)": 149
+	},
+	{
+		"Category": "Other",
+		"Item": "Dog Crate (XL)",
+		"Price (ex VAT)": 69
+	},
+	{
+		"Category": "Other",
+		"Item": "PA Speaker (Large)",
+		"Price (ex VAT)": 59
+	}
+]

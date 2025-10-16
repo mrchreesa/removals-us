@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import MainBtn from "@/components/shared/button/main-btn";
 import { useLocationContext } from "@/contexts/LocationContext";
-import AddressInput from "@/components/shared/form/address-input";
-import DynamicRouteMap from "@/components/shared/map/dynamic-route-map";
-import { FloorOptions } from "@/data/moving-items-seed";
+import { strapiBookingService } from "@/services/strapi-booking.service";
+import LocationStep from "@/components/shared/form/location-step";
 
 function HomeRemovals() {
 	const HOURLY_RATE = 80; // Excluding VAT
@@ -17,41 +16,77 @@ function HomeRemovals() {
 	const [hours, setHours] = useState<number>(2);
 	const [men, setMen] = useState<number>(2);
 	const [date, setDate] = useState<string>("");
+	const [timeSlot, setTimeSlot] = useState<string>("");
+	const [exactTime, setExactTime] = useState<string>("");
 	const [liftAvailable, setLiftAvailable] = useState<boolean>(false);
 	const [parkingAvailable, setParkingAvailable] = useState<boolean>(false);
 	const [name, setName] = useState<string>("");
 	const [email, setEmail] = useState<string>("");
 	const [phone, setPhone] = useState<string>("");
 	const [specialInstructions, setSpecialInstructions] = useState<string>("");
+	const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+	const [submitStatus, setSubmitStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
+	const [today, setToday] = useState<string>("");
 
-	const today = useMemo(() => new Date().toISOString().split("T")[0], []);
+	// Set today's date only on client side to avoid hydration errors
+	useEffect(() => {
+		setToday(new Date().toISOString().split("T")[0]);
+	}, []);
 
 	const subtotalExVat = useMemo(() => {
 		const validHours = Number.isFinite(hours) ? Math.max(2, Math.floor(hours)) : 2;
-		return validHours * HOURLY_RATE;
-	}, [hours]);
+		const baseCost = validHours * HOURLY_RATE;
+		const exactTimeSurcharge = timeSlot === "exact" ? 24 : 0;
+		return baseCost + exactTimeSurcharge;
+	}, [hours, timeSlot]);
 
-	const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
+	const handleSubmit: React.FormEventHandler<HTMLFormElement> = async (e) => {
 		e.preventDefault();
-		const payload = {
-			service: "Home Removals - Hourly",
-			ratePerHourExVat: HOURLY_RATE,
-			hours: Math.max(2, Math.floor(hours || 2)),
-			men,
-			date,
-			liftAvailable,
-			parkingAvailable,
-			pickupLocation: locationState.pickupAddress,
-			pickupFloor: locationState.pickupFloor,
-			deliveryLocation: locationState.dropoffAddress,
-			deliveryFloor: locationState.dropoffFloor,
-			name,
-			email,
-			phone,
-			specialInstructions,
-			subtotalExVat,
-		};
-		console.log("Home Removals Hourly - Submission", payload);
+		setIsSubmitting(true);
+		setSubmitStatus(null);
+
+		try {
+			const result = await strapiBookingService.createRemovalBooking({
+				name,
+				email,
+				phone,
+				pickupLocation: locationState.pickupAddress,
+				pickupFloor: locationState.pickupFloor || "Ground floor",
+				deliveryLocation: locationState.dropoffAddress,
+				deliveryFloor: locationState.dropoffFloor || "Ground floor",
+				hours: Math.max(2, Math.floor(hours || 2)),
+				men,
+				date,
+				timeSlot,
+				exactTime: timeSlot === "exact" ? exactTime : undefined,
+				liftAvailable,
+				parkingAvailable,
+				specialInstructions,
+				subtotalExVat,
+			});
+
+			if (result.success) {
+				setSubmitStatus({
+					type: "success",
+					message: "Booking submitted successfully! We'll contact you shortly.",
+				});
+				console.log("Booking created:", result.data);
+				// Optionally reset form or redirect
+			} else {
+				setSubmitStatus({
+					type: "error",
+					message: result.error || "Failed to submit booking. Please try again.",
+				});
+			}
+		} catch (error) {
+			setSubmitStatus({
+				type: "error",
+				message: "An unexpected error occurred. Please try again.",
+			});
+			console.error("Submission error:", error);
+		} finally {
+			setIsSubmitting(false);
+		}
 	};
 
 	return (
@@ -81,42 +116,89 @@ function HomeRemovals() {
 							</select>
 						</div>
 
-						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5 md:col-span-2">
+						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
 							<label className="block text-sm font-semibold text-gray-800 mb-2">Date</label>
-							<input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className="w-full md:w-1/2 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" />
+							<input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" />
 						</div>
 
 						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
-							<label className="inline-flex items-center gap-3 cursor-pointer select-none">
-								<input type="checkbox" checked={liftAvailable} onChange={(e) => setLiftAvailable(e.target.checked)} className="w-5 h-5 border-2 border-gray-300 rounded-md" />
-								<span className="text-gray-800 font-medium">Lift available?</span>
-							</label>
+							<label className="block text-sm font-semibold text-gray-800 mb-2">Time Slot</label>
+							<select
+								value={timeSlot}
+								onChange={(e) => {
+									setTimeSlot(e.target.value);
+									if (e.target.value !== "exact") {
+										setExactTime("");
+									}
+								}}
+								className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800"
+							>
+								<option value="">Select a time slot</option>
+								<option value="morning">Morning (8am - 12pm)</option>
+								<option value="afternoon">Afternoon (12pm - 6pm)</option>
+								<option value="exact">Pick exact hour (+£24)</option>
+							</select>
+							{timeSlot === "exact" && (
+								<div className="mt-3">
+									<label className="block text-xs font-medium text-gray-600 mb-1">Select exact time</label>
+									<input type="time" min="08:00" max="18:00" value={exactTime} onChange={(e) => setExactTime(e.target.value)} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" />
+									<p className="mt-1 text-xs text-gray-500">Available from 8:00 AM to 6:00 PM</p>
+								</div>
+							)}
 						</div>
 
-						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
-							<label className="inline-flex items-center gap-3 cursor-pointer select-none">
-								<input type="checkbox" checked={parkingAvailable} onChange={(e) => setParkingAvailable(e.target.checked)} className="w-5 h-5 border-2 border-gray-300 rounded-md" />
-								<span className="text-gray-800 font-medium">
-									Is parking available? <span className="text-gray-500 font-normal">(up to 20m no charge)</span>
-								</span>
-							</label>
+						<div className="md:col-span-1 bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
+							<div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
+								<label className="inline-flex items-center gap-2 cursor-pointer select-none">
+									<input type="checkbox" checked={liftAvailable} onChange={(e) => setLiftAvailable(e.target.checked)} className="w-4 h-4 border-2 border-gray-300 rounded-md" />
+									<span className="text-gray-800 text-sm">Lift available?</span>
+								</label>
+
+								<label className="inline-flex items-center gap-2 cursor-pointer select-none">
+									<input type="checkbox" checked={parkingAvailable} onChange={(e) => setParkingAvailable(e.target.checked)} className="w-4 h-4 border-2 border-gray-300 rounded-md" />
+									<span className="text-gray-800 text-sm">
+										Is parking available? <span className="text-gray-500 font-normal">(up to 20m no charge)</span>
+									</span>
+								</label>
+							</div>
 						</div>
 					</div>
 
 					<div className="mt-6 lg:mt-8 grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 items-start">
 						<div className="bg-gray-50 border-2 border-gray-200 rounded-xl p-4 lg:p-5">
 							<h3 className="text-lg font-semibold text-gray-900">Price summary</h3>
-							<div className="mt-3 flex items-center justify-between">
-								<span className="text-gray-700">Subtotal (ex VAT)</span>
-								<span className="text-xl font-bold text-gray-900">£{subtotalExVat.toFixed(2)}</span>
-							</div>
-							<p className="mt-2 text-xs text-gray-500">
-								Rate £{HOURLY_RATE}/hr • {Math.max(2, Math.floor(hours || 2))} hour(s) minimum applies
-							</p>
+							{timeSlot === "exact" ? (
+								<>
+									<div className="mt-3 flex items-center justify-between text-sm">
+										<span className="text-gray-700">
+											Base rate ({Math.max(2, Math.floor(hours || 2))}h × £{HOURLY_RATE})
+										</span>
+										<span className="text-gray-900">£{(Math.max(2, Math.floor(hours || 2)) * HOURLY_RATE).toFixed(2)}</span>
+									</div>
+									<div className="mt-2 flex items-center justify-between text-sm">
+										<span className="text-gray-700">Exact time slot</span>
+										<span className="text-gray-900">£24.00</span>
+									</div>
+									<div className="mt-3 pt-3 border-t border-gray-300 flex items-center justify-between">
+										<span className="text-gray-700 font-semibold">Subtotal (ex VAT)</span>
+										<span className="text-xl font-bold text-gray-900">£{subtotalExVat.toFixed(2)}</span>
+									</div>
+								</>
+							) : (
+								<>
+									<div className="mt-3 flex items-center justify-between">
+										<span className="text-gray-700">Subtotal (ex VAT)</span>
+										<span className="text-xl font-bold text-gray-900">£{subtotalExVat.toFixed(2)}</span>
+									</div>
+									<p className="mt-2 text-xs text-gray-500">
+										Rate £{HOURLY_RATE}/hr • {Math.max(2, Math.floor(hours || 2))} hour(s) minimum applies
+									</p>
+								</>
+							)}
 						</div>
 
 						<div className="flex md:justify-end">
-							<MainBtn onClick={() => setCurrentStep(2)} text="Continue" className={`bg-blue-500 hover:bg-blue-600 text-white px-8 lg:px-10 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg ${!date ? "opacity-60 pointer-events-none" : ""}`} disabled={!date} />
+							<MainBtn onClick={() => setCurrentStep(2)} text="Continue" className={`bg-blue-500 hover:bg-blue-600 text-white px-8 lg:px-10 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg ${!date || !timeSlot || (timeSlot === "exact" && !exactTime) ? "opacity-60 pointer-events-none" : ""}`} disabled={!date || !timeSlot || (timeSlot === "exact" && !exactTime)} />
 						</div>
 					</div>
 				</div>
@@ -125,66 +207,7 @@ function HomeRemovals() {
 			{/* Step 2: Pickup & Dropoff */}
 			{currentStep === 2 && (
 				<div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-white border-2 border-gray-200 rounded-2xl shadow-lg shadow-gray-200/50">
-					<div className="mb-6 lg:mb-8 text-center">
-						<h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">Where are you moving from and to?</h2>
-						<p className="mt-2 text-gray-600 text-sm sm:text-base">Enter your pickup and delivery locations</p>
-					</div>
-
-					<div className="grid grid-cols-1 xl:grid-cols-2 gap-6 lg:gap-8">
-						<div className="space-y-4 lg:space-y-6">
-							<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50">
-								<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Pickup Details</h4>
-								<div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-									<div className="md:col-span-3">
-										<label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
-										<AddressInput value={locationState.pickupAddress} onChange={(value) => setPickupAddress(value)} placeholder="Birnam Rd, Finsbury Park, London" />
-									</div>
-									<div>
-										<label className="block text-sm font-medium text-gray-700 mb-2">Floor</label>
-										<select className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500" value={locationState.pickupFloor || "Ground floor"} onChange={(e) => setPickupFloor(e.target.value)}>
-											{FloorOptions.map((floor, index) => (
-												<option key={index} value={floor}>
-													{floor}
-												</option>
-											))}
-										</select>
-									</div>
-								</div>
-							</div>
-
-							<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50">
-								<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Delivery Details</h4>
-								<div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-									<div className="md:col-span-3">
-										<label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
-										<AddressInput value={locationState.dropoffAddress} onChange={(value) => setDropoffAddress(value)} placeholder="Collings Cl, London N22 8RL, UK" />
-									</div>
-									<div>
-										<label className="block text-sm font-medium text-gray-700 mb-2">Floor</label>
-										<select className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500" value={locationState.dropoffFloor || "Ground floor"} onChange={(e) => setDropoffFloor(e.target.value)}>
-											{FloorOptions.map((floor, index) => (
-												<option key={index} value={floor}>
-													{floor}
-												</option>
-											))}
-										</select>
-									</div>
-								</div>
-							</div>
-						</div>
-
-						<div className="xl:sticky xl:top-6">
-							<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50">
-								<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Route Preview</h4>
-								<DynamicRouteMap pickupAddress={locationState.pickupAddress} dropoffAddress={locationState.dropoffAddress} className="h-64 sm:h-80 lg:h-96 rounded-lg overflow-hidden" />
-							</div>
-						</div>
-
-						<div className="flex flex-col sm:flex-row gap-4 sm:justify-between mt-6 lg:mt-8">
-							<MainBtn onClick={() => setCurrentStep(1)} text="Previous" className="bg-gray-500 hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" />
-							<MainBtn onClick={() => setCurrentStep(3)} text="Next Step" className="bg-blue-500 hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2" />
-						</div>
-					</div>
+					<LocationStep pickupLocation={locationState.pickupAddress} pickupFloor={locationState.pickupFloor || "Ground"} deliveryLocation={locationState.dropoffAddress} deliveryFloor={locationState.dropoffFloor || "Ground"} onPickupLocationChange={setPickupAddress} onPickupFloorChange={setPickupFloor} onDeliveryLocationChange={setDropoffAddress} onDeliveryFloorChange={setDropoffFloor} onPrevious={() => setCurrentStep(1)} onNext={() => setCurrentStep(3)} showPrefilledMessage={false} />
 				</div>
 			)}
 
@@ -216,9 +239,16 @@ function HomeRemovals() {
 							</div>
 						</div>
 
+						{/* Status Message */}
+						{submitStatus && (
+							<div className={`p-4 rounded-lg ${submitStatus.type === "success" ? "bg-green-100 text-green-800 border-2 border-green-300" : "bg-red-100 text-red-800 border-2 border-red-300"}`}>
+								<p className="font-medium">{submitStatus.message}</p>
+							</div>
+						)}
+
 						<div className="flex flex-col sm:flex-row gap-4 sm:justify-between mt-6 lg:mt-8">
-							<MainBtn onClick={() => setCurrentStep(2)} text="Previous" className="bg-gray-500 hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" />
-							<MainBtn type="submit" text="Get Quote" className="bg-blue-500 hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2" />
+							<MainBtn onClick={() => setCurrentStep(2)} text="Previous" className="bg-gray-500 hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" disabled={isSubmitting} />
+							<MainBtn type="submit" text={isSubmitting ? "Submitting..." : "Get Quote"} className={`bg-blue-500 hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2 ${isSubmitting ? "opacity-60 cursor-not-allowed" : ""}`} disabled={isSubmitting} />
 						</div>
 					</form>
 				</div>

@@ -1,14 +1,18 @@
 "use client";
 import MainBtn from "@/components/shared/button/main-btn";
-import Service2Card from "@/components/shared/card/service2-card";
+import ServiceCard from "@/components/shared/card/service2-card";
+
 import SectionTitle from "@/components/shared/section/section-title";
 import { Service2CardData } from "@/data/service2-card-seeds";
 import React from "react";
 
 import "swiper/css";
 import "swiper/css/pagination";
-
-function Service2({}) {
+// Service Cards In /home page
+interface Service2Props {
+	contentWidth?: string;
+}
+function Service2({ contentWidth }: Service2Props) {
 	return (
 		<div className="service-area service-2 gray-bg section-padding pt-200">
 			<div className="container">
@@ -26,12 +30,12 @@ function Service2({}) {
 						</div>
 					</div>
 				</div>
-				<div className="service-item-wrap mt-30">
+				<div className="service-item-wrap-2">
 					<div className="row">
 						{Service2CardData &&
 							Service2CardData.map((item, i) => (
-								<div className="col-md-6 col-12 mb-4" key={i}>
-									<Service2Card service2CardData={item} />
+								<div className="w-full col-xl-6 col-lg-6 col-md-6 col-12 mb-100 z-10 d-flex" key={i}>
+									<ServiceCard service2CardData={item} contentWidth={contentWidth} />
 								</div>
 							))}
 					</div>

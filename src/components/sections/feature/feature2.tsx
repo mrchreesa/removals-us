@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLocationContext } from "@/contexts/LocationContext";
 import AddressInput from "@/components/shared/form/address-input";
@@ -11,10 +11,18 @@ function Feature2({}) {
 	const router = useRouter();
 	const { locationState, setPickupAddress: setGlobalPickupAddress, setDropoffAddress: setGlobalDropoffAddress } = useLocationContext();
 
-	const [pickupAddress, setPickupAddress] = useState(locationState.pickupAddress || "Manchester");
-	const [dropoffAddress, setDropoffAddress] = useState(locationState.dropoffAddress || "London");
+	const [pickupAddress, setPickupAddress] = useState("");
+	const [dropoffAddress, setDropoffAddress] = useState("");
 	const [pickupError, setPickupError] = useState("");
 	const [dropoffError, setDropoffError] = useState("");
+	const [mounted, setMounted] = useState(false);
+
+	// Set initial values from context only on client side to avoid hydration errors
+	useEffect(() => {
+		setMounted(true);
+		setPickupAddress(locationState.pickupAddress || "Manchester");
+		setDropoffAddress(locationState.dropoffAddress || "London");
+	}, [locationState.pickupAddress, locationState.dropoffAddress]);
 
 	const handleContinue = () => {
 		if (!pickupAddress.trim()) {

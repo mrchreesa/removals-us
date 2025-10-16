@@ -6,8 +6,8 @@ import { MovingCategoriesData, FloorOptions } from "@/data/moving-items-seed";
 import MainBtn from "../button/main-btn";
 import { FiSearch, FiPlus, FiMinus, FiX } from "react-icons/fi";
 import { useLocationContext } from "@/contexts/LocationContext";
-import AddressInput from "./address-input";
-import DynamicRouteMap from "../map/dynamic-route-map";
+import { strapiBookingService } from "@/services/strapi-booking.service";
+import LocationStep from "./location-step";
 
 interface SelectedItem {
 	category: string;
@@ -51,6 +51,12 @@ type FormData = {
 	phone: string;
 };
 
+interface PricingItem {
+	"Category": string;
+	"Item": string;
+	"Price (ex VAT)": number;
+}
+
 const CourierServiceForm: React.FC = () => {
 	const { locationState, setPickupAddress, setDropoffAddress, setPickupFloor, setDropoffFloor } = useLocationContext();
 
@@ -61,6 +67,9 @@ const CourierServiceForm: React.FC = () => {
 	const [searchResults, setSearchResults] = useState<{ category: string; item: string }[]>([]);
 	const [showSearchResults, setShowSearchResults] = useState(false);
 	const [showCustomItemModal, setShowCustomItemModal] = useState(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [submitStatus, setSubmitStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
+	const [pricingData, setPricingData] = useState<PricingItem[]>([]);
 	const buttonRefs = useRef<{ [key: string]: HTMLButtonElement | null }>({});
 
 	const {
@@ -68,14 +77,15 @@ const CourierServiceForm: React.FC = () => {
 		control,
 		formState: { errors },
 		setValue,
+		watch,
 	} = useForm<FormData>({
 		defaultValues: {
 			selectedItems: [],
 			customItem: "",
 			pickupLocation: locationState.pickupAddress,
-			pickupFloor: locationState.pickupFloor || "Ground floor",
+			pickupFloor: locationState.pickupFloor || "Ground",
 			deliveryLocation: locationState.dropoffAddress,
-			deliveryFloor: locationState.dropoffFloor || "Ground floor",
+			deliveryFloor: locationState.dropoffFloor || "Ground",
 			movingDate: "",
 			movingTime: "",
 			specialInstructions: "",
@@ -85,12 +95,20 @@ const CourierServiceForm: React.FC = () => {
 		},
 	});
 
+	// Load pricing data
+	useEffect(() => {
+		fetch("/items.json")
+			.then((response) => response.json())
+			.then((data: PricingItem[]) => setPricingData(data))
+			.catch((error) => console.error("Error loading pricing data:", error));
+	}, []);
+
 	// Update form values when global state changes
 	useEffect(() => {
 		setValue("pickupLocation", locationState.pickupAddress);
 		setValue("deliveryLocation", locationState.dropoffAddress);
-		setValue("pickupFloor", locationState.pickupFloor || "Ground floor");
-		setValue("deliveryFloor", locationState.dropoffFloor || "Ground floor");
+		setValue("pickupFloor", locationState.pickupFloor || "Ground");
+		setValue("deliveryFloor", locationState.dropoffFloor || "Ground");
 	}, [locationState, setValue]);
 
 	const {
@@ -110,6 +128,63 @@ const CourierServiceForm: React.FC = () => {
 			quantity: 1,
 		},
 	});
+
+	// Pricing helper functions
+	const getItemPrice = (item: string): number => {
+		const pricingItem = pricingData.find((p) => p.Item === item);
+		return pricingItem ? pricingItem["Price (ex VAT)"] : 0;
+	};
+
+	// Get floor percentage based on floor value
+	const getFloorPercentage = (floor: string): number => {
+		const floorMap: { [key: string]: number } = {
+			"Ground": 0,
+			"1st floor": 15,
+			"2nd floor": 30,
+			"3rd floor": 45,
+			"4th floor": 55,
+			"5th floor": 65,
+		};
+		return floorMap[floor] || 0;
+	};
+
+	// Calculate distance-based charge
+	const calculateDistanceCharge = (): number => {
+		const distance = locationState.routeDistance || 0;
+		if (distance === 0) return 0;
+
+		let charge = 0;
+
+		charge = distance * 0.25;
+
+		return charge;
+	};
+
+	const calculateSubtotal = (): number => {
+		// Calculate base subtotal from items
+		const baseSubtotal = selectedItems.reduce((total, item) => {
+			const price = getItemPrice(item.item);
+			return total + price * item.quantity;
+		}, 0);
+
+		// Get current floor values
+		const pickupFloor = watch("pickupFloor") || "Ground";
+		const deliveryFloor = watch("deliveryFloor") || "Ground";
+
+		// Calculate floor charges
+		const pickupFloorPercentage = getFloorPercentage(pickupFloor);
+		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor);
+
+		// Apply floor charges to base subtotal
+		const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
+		const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+
+		// Calculate distance charge
+		const distanceCharge = calculateDistanceCharge();
+
+		// Return total with floor charges and distance charge
+		return baseSubtotal + pickupFloorCharge + deliveryFloorCharge + distanceCharge;
+	};
 
 	// Search functionality
 	const handleSearchChange = (value: string) => {
@@ -212,9 +287,47 @@ const CourierServiceForm: React.FC = () => {
 		resetCustomItemForm();
 	};
 
-	const onSubmit = (data: FormData) => {
-		data.selectedItems = selectedItems;
-		console.log("Courier Service Form Data:", data);
+	const onSubmit = async (data: FormData) => {
+		setIsSubmitting(true);
+		setSubmitStatus(null);
+
+		try {
+			const result = await strapiBookingService.createCourierBooking({
+				name: data.name,
+				email: data.email,
+				phone: data.phone,
+				pickupLocation: data.pickupLocation,
+				pickupFloor: data.pickupFloor,
+				deliveryLocation: data.deliveryLocation,
+				deliveryFloor: data.deliveryFloor,
+				selectedItems: selectedItems,
+				movingDate: data.movingDate,
+				movingTime: data.movingTime,
+				specialInstructions: data.specialInstructions,
+			});
+
+			if (result.success) {
+				setSubmitStatus({
+					type: "success",
+					message: "Booking submitted successfully! We'll contact you shortly.",
+				});
+				console.log("Booking created:", result.data);
+				// Optionally reset form or redirect
+			} else {
+				setSubmitStatus({
+					type: "error",
+					message: result.error || "Failed to submit booking. Please try again.",
+				});
+			}
+		} catch (error) {
+			setSubmitStatus({
+				type: "error",
+				message: "An unexpected error occurred. Please try again.",
+			});
+			console.error("Submission error:", error);
+		} finally {
+			setIsSubmitting(false);
+		}
 	};
 
 	const nextStep = () => {
@@ -232,23 +345,23 @@ const CourierServiceForm: React.FC = () => {
 	const activeCategoryObj = MovingCategoriesData.find((cat) => cat.name === activeCategory);
 
 	return (
-		<div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+		<div className="w-full max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 			<form onSubmit={handleSubmit(onSubmit)} noValidate>
 				{/* Step 1: What are you moving? */}
 				{currentStep === 1 && (
-					<div className="space-y-6 lg:space-y-8">
+					<div className="space-y-6 lg:space-y-8 w-full">
 						<div className="text-center lg:text-left">
 							<h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2">Which item do you need to deliver?</h2>
 							<p className="text-gray-600 text-sm sm:text-base">Select items from categories or search for specific items</p>
 						</div>
 
 						{/* Layout: Left categories, Center content, Right selected items */}
-						<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
+						<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 justify-center w-full">
 							{/* Categories */}
 							<aside className="lg:col-span-3">
-								<div className="bg-white border-2 border-gray-200 rounded-2xl p-4 lg:p-6">
+								<div className="bg-white border-2 border-gray-200 rounded-2xl py-4 lg:py-6 px-2 lg:px-4">
 									<h3 className="text-lg font-semibold text-gray-900 mb-4 text-center lg:text-left">Categories</h3>
-									<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-1 gap-3 lg:gap-4">
+									<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-3 lg:gap-4">
 										{MovingCategoriesData.map((category, index) => {
 											const isActive = category.name === activeCategory;
 											return (
@@ -273,8 +386,7 @@ const CourierServiceForm: React.FC = () => {
 							{/* Search + Items list */}
 							<section className="lg:col-span-6">
 								{/* Search Input */}
-								<div className="mb-4 lg:mb-6 relative">
-									<FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: "#0984e3" }} />
+								<div className=" relative">
 									<input
 										type="text"
 										className="w-full pl-12 pr-4 py-3 lg:py-4 border-2 rounded-xl focus:outline-none focus:ring-4 transition-all text-gray-700 text-sm lg:text-base"
@@ -289,6 +401,7 @@ const CourierServiceForm: React.FC = () => {
 											if (searchResults.length > 0) setShowSearchResults(true);
 										}}
 									/>
+									<FiSearch className="absolute right-4 top-6.5 -translate-y-1/2 w-5 h-5" style={{ color: "#0984e3" }} />
 
 									{/* Search Results Dropdown */}
 									{showSearchResults && searchResults.length > 0 && (
@@ -308,7 +421,7 @@ const CourierServiceForm: React.FC = () => {
 															</div>
 
 															{selectedItem ? (
-																<div className="quantity-controls">
+																<div className="quantity-controls ">
 																	<button
 																		type="button"
 																		className="qty-btn"
@@ -334,7 +447,7 @@ const CourierServiceForm: React.FC = () => {
 																	</button>
 																</div>
 															) : (
-																<button type="button" className="px-3 py-1 text-sm rounded-full text-white font-semibold" style={{ backgroundColor: "#0984e3" }} onMouseDown={() => addItemFromSearch(result.category, result.item)}>
+																<button type="button" className="qty-btn !px-5 !py-3 " onMouseDown={() => addItemFromSearch(result.category, result.item)}>
 																	Add
 																</button>
 															)}
@@ -366,15 +479,15 @@ const CourierServiceForm: React.FC = () => {
 									)}
 								</div>
 
-								<p className="text-gray-600 mb-3 lg:mb-4 text-sm lg:text-base">Or quickly add from list of popular items below:</p>
+								<p className="text-gray-600 mb-1 lg:mb-4 text-sm lg:text-sm">Or quickly add from list of popular items below:</p>
 
 								{/* Items for active category */}
-								<div className="space-y-2 lg:space-y-3">
+								<div className="space-y-2 lg:space-y-3 h-[70vh] overflow-y-auto">
 									{activeCategoryObj?.items?.map((item, idx) => {
 										const selectedItem = selectedItems.find((selected) => selected.category === activeCategory && selected.item === item);
 
 										return (
-											<div key={idx} className="flex items-center justify-between bg-white border-2 border-gray-200 rounded-xl px-3 lg:px-4 py-3 lg:py-4 hover:shadow-md transition-all">
+											<div key={idx} className="flex items-center justify-between bg-white border-2 border-gray-200 rounded-xl px-3 lg:px-4 py-2.5 hover:shadow-md transition-all">
 												<span className="font-semibold text-gray-800 text-sm lg:text-base">{item}</span>
 
 												{selectedItem ? (
@@ -404,7 +517,7 @@ const CourierServiceForm: React.FC = () => {
 														</div>
 													</div>
 												) : (
-													<button type="button" className="qty-btn !px-5 !py-2" onClick={() => addItem(activeCategory, item)}>
+													<button type="button" className="qty-btn !px-5 !py-3 !text-sm" onClick={() => addItem(activeCategory, item)}>
 														Add
 													</button>
 												)}
@@ -420,12 +533,12 @@ const CourierServiceForm: React.FC = () => {
 							</section>
 
 							{/* Selected Items Sidebar */}
-							<aside className="lg:col-span-3 order-last">
-								<div className="selected-items-sidebar lg:sticky lg:top-6">
+							<aside className="lg:col-span-3 order-last h-full">
+								<div className="selected-items-sidebar">
 									<div className="sidebar-header">
 										<div className="sidebar-title">
 											<h5>Selected Items</h5>
-											<span className="items-count">{selectedItems.length}</span>
+											<span className="items-count">{selectedItems.reduce((sum, item) => sum + item.quantity, 0)}</span>
 										</div>
 									</div>
 
@@ -438,28 +551,42 @@ const CourierServiceForm: React.FC = () => {
 									) : (
 										<>
 											<div className="selected-items-list">
-												{selectedItems.map((selectedItem, index) => (
-													<div key={index} className="selected-item">
-														<div className="item-details">
-															<h6 className="item-name">{selectedItem.item}</h6>
-															<span className="item-category">{selectedItem.category}</span>
-														</div>
-														<div className="item-controls">
-															<div className="quantity-controls">
-																<button type="button" className="qty-btn" onClick={() => updateQuantity(index, selectedItem.quantity - 1)}>
-																	<FiMinus />
-																</button>
-																<span className="quantity">{selectedItem.quantity}</span>
-																<button type="button" className="qty-btn" onClick={() => updateQuantity(index, selectedItem.quantity + 1)}>
-																	<FiPlus />
-																</button>
+												{selectedItems.map((selectedItem, index) => {
+													const itemPrice = getItemPrice(selectedItem.item);
+													const itemTotal = itemPrice * selectedItem.quantity;
+													return (
+														<div key={index} className="selected-item w-full flex items-center justify-between">
+															<h6 className="item-name flex-1">{selectedItem.item}</h6>
+															<div className="flex items-center justify-between">
+																<div className="quantity-controls">
+																	<button type="button" className="qty-btn" onClick={() => updateQuantity(index, selectedItem.quantity - 1)}>
+																		<FiMinus />
+																	</button>
+																	<span className="quantity">{selectedItem.quantity}</span>
+																	<button type="button" className="qty-btn" onClick={() => updateQuantity(index, selectedItem.quantity + 1)}>
+																		<FiPlus />
+																	</button>
+																</div>
 															</div>
-															<button type="button" className="edit-btn" onClick={() => removeItem(index)} title="Remove item">
-																<FiX />
-															</button>
 														</div>
-													</div>
-												))}
+													);
+												})}
+											</div>
+
+											<div className="sidebar-footer">
+												<div className="subtotal-row">
+													<span className="subtotal-label">Items Total (ex VAT)</span>
+													<span className="subtotal-amount">
+														£
+														{selectedItems
+															.reduce((total, item) => {
+																const price = getItemPrice(item.item);
+																return total + price * item.quantity;
+															}, 0)
+															.toFixed(2)}
+													</span>
+												</div>
+												<p className="!text-xs text-gray-500 mt-2 mb-0">Distance and floor charges will be calculated in the final step</p>
 											</div>
 										</>
 									)}
@@ -471,139 +598,36 @@ const CourierServiceForm: React.FC = () => {
 
 				{/* Step 2: Where are you moving from and to? */}
 				{currentStep === 2 && (
-					<div className="space-y-6 lg:space-y-8">
-						<div className="text-center lg:text-left">
-							<h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2">Where are you moving from and to?</h2>
-							<p className="text-gray-600 text-sm sm:text-base mb-4">Enter your pickup and delivery locations</p>
-							{locationState.pickupAddress && locationState.dropoffAddress && <div className="inline-flex bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">✓ Addresses pre-filled from your quote</div>}
-						</div>
-
-						{/* Layout: Left address forms, Right map */}
-						<div className="grid grid-cols-1 xl:grid-cols-2 gap-6 lg:gap-8">
-							{/* Address Forms */}
-							<div className="space-y-4 lg:space-y-6">
-								{/* Pickup Details */}
-								<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50 hover:shadow-xl hover:shadow-gray-300/30 transition-all duration-300">
-									<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Pickup Details</h4>
-									<div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-										<div className="md:col-span-3">
-											<label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
-											<Controller
-												name="pickupLocation"
-												control={control}
-												rules={{ required: "Pickup location is required" }}
-												render={({ field }) => (
-													<AddressInput
-														value={field.value}
-														onChange={(value) => {
-															field.onChange(value);
-															setPickupAddress(value);
-														}}
-														placeholder="Birnam Rd, Finsbury Park, London"
-														error={errors.pickupLocation?.message}
-													/>
-												)}
-											/>
-										</div>
-										<div>
-											<label className="block text-sm font-medium text-gray-700 mb-2">Floor</label>
-											<Controller
-												name="pickupFloor"
-												control={control}
-												rules={{ required: "Floor selection is required" }}
-												render={({ field }) => (
-													<select
-														className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200"
-														{...field}
-														onChange={(e) => {
-															field.onChange(e);
-															setPickupFloor(e.target.value);
-														}}
-													>
-														{FloorOptions.map((floor, index) => (
-															<option key={index} value={floor}>
-																{floor}
-															</option>
-														))}
-													</select>
-												)}
-											/>
-										</div>
-									</div>
-								</div>
-
-								{/* Delivery Details */}
-								<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50 hover:shadow-xl hover:shadow-gray-300/30 transition-all duration-300">
-									<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Delivery Details</h4>
-									<div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-										<div className="md:col-span-3">
-											<label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
-											<Controller
-												name="deliveryLocation"
-												control={control}
-												rules={{ required: "Delivery location is required" }}
-												render={({ field }) => (
-													<AddressInput
-														value={field.value}
-														onChange={(value) => {
-															field.onChange(value);
-															setDropoffAddress(value);
-														}}
-														placeholder="Collings Cl, London N22 8RL, UK"
-														error={errors.deliveryLocation?.message}
-													/>
-												)}
-											/>
-										</div>
-										<div>
-											<label className="block text-sm font-medium text-gray-700 mb-2">Floor</label>
-											<Controller
-												name="deliveryFloor"
-												control={control}
-												rules={{ required: "Floor selection is required" }}
-												render={({ field }) => (
-													<select
-														className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200"
-														{...field}
-														onChange={(e) => {
-															field.onChange(e);
-															setDropoffFloor(e.target.value);
-														}}
-													>
-														{FloorOptions.map((floor, index) => (
-															<option key={index} value={floor}>
-																{floor}
-															</option>
-														))}
-													</select>
-												)}
-											/>
-										</div>
-									</div>
-								</div>
-							</div>
-
-							{/* Route Map */}
-							<div className="xl:sticky xl:top-6">
-								<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50">
-									<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Route Preview</h4>
-									<div className="flex items-center justify-center gap-2 mb-4 bg-gray-50 p-3 rounded-lg">
-										<div className="w-3 h-3 bg-green-500 rounded-full"></div>
-										<span className="text-sm font-medium text-gray-700">Pickup</span>
-										<div className="w-8 border-t border-blue-300"></div>
-										<div className="w-3 h-3 bg-red-500 rounded-full"></div>
-										<span className="text-sm font-medium text-gray-700">Dropoff</span>
-									</div>
-									<DynamicRouteMap pickupAddress={locationState.pickupAddress} dropoffAddress={locationState.dropoffAddress} className="h-64 sm:h-80 lg:h-96 rounded-lg overflow-hidden" />
-								</div>
-							</div>
-						</div>
-
-						<div className="flex flex-col sm:flex-row gap-4 sm:justify-between mt-6 lg:mt-8">
-							<MainBtn onClick={prevStep} text="Previous" className="bg-gray-500 hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" />
-							<MainBtn onClick={nextStep} text="Next Step" className="bg-blue-500 hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2" />
-						</div>
-					</div>
+					<LocationStep
+						pickupLocation={watch("pickupLocation")}
+						pickupFloor={watch("pickupFloor")}
+						deliveryLocation={watch("deliveryLocation")}
+						deliveryFloor={watch("deliveryFloor")}
+						onPickupLocationChange={(value) => {
+							setValue("pickupLocation", value);
+							setPickupAddress(value);
+						}}
+						onPickupFloorChange={(value) => {
+							setValue("pickupFloor", value);
+							setPickupFloor(value);
+						}}
+						onDeliveryLocationChange={(value) => {
+							setValue("deliveryLocation", value);
+							setDropoffAddress(value);
+						}}
+						onDeliveryFloorChange={(value) => {
+							setValue("deliveryFloor", value);
+							setDropoffFloor(value);
+						}}
+						onPrevious={prevStep}
+						onNext={nextStep}
+						errors={{
+							pickupLocation: errors.pickupLocation?.message,
+							deliveryLocation: errors.deliveryLocation?.message,
+							pickupFloor: errors.pickupFloor?.message,
+							deliveryFloor: errors.deliveryFloor?.message,
+						}}
+					/>
 				)}
 
 				{/* Step 3: Contact & Additional Details */}
@@ -614,70 +638,132 @@ const CourierServiceForm: React.FC = () => {
 							<p className="text-gray-600 text-sm sm:text-base">Provide your contact information and preferences</p>
 						</div>
 
-						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50 hover:shadow-xl hover:shadow-gray-300/30 transition-all duration-300">
-							<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-									<Controller name="name" control={control} rules={{ required: "Name is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="text" placeholder="Your full name" />} />
-									{errors.name && <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>}
+						{/* Layout: Left contact form, Right selected items */}
+						<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
+							{/* Contact Form */}
+							<div className="lg:col-span-9">
+								<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50 hover:shadow-xl hover:shadow-gray-300/30 transition-all duration-300">
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+											<Controller name="name" control={control} rules={{ required: "Name is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="text" placeholder="Your full name" />} />
+											{errors.name && <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>}
+										</div>
+
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+											<Controller
+												name="email"
+												control={control}
+												rules={{
+													required: "Email is required",
+													pattern: {
+														value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i,
+														message: "Invalid email address",
+													},
+												}}
+												render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="email" placeholder="your.email@example.com" />}
+											/>
+											{errors.email && <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>}
+										</div>
+
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+											<Controller name="phone" control={control} rules={{ required: "Phone number is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="tel" placeholder="+44 7XXX XXXXXX" />} />
+											{errors.phone && <p className="mt-1 text-sm text-red-600">{errors.phone.message}</p>}
+										</div>
+
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-2">Preferred Moving Date</label>
+											<Controller name="movingDate" control={control} rules={{ required: "Moving date is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="date" />} />
+											{errors.movingDate && <p className="mt-1 text-sm text-red-600">{errors.movingDate.message}</p>}
+										</div>
+
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-2">Preferred Time</label>
+											<Controller
+												name="movingTime"
+												control={control}
+												render={({ field }) => (
+													<select className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" {...field}>
+														<option value="">Select time</option>
+														<option value="morning">Morning (8AM - 12PM)</option>
+														<option value="afternoon">Afternoon (12PM - 5PM)</option>
+														<option value="evening">Evening (5PM - 8PM)</option>
+														<option value="flexible">Flexible</option>
+													</select>
+												)}
+											/>
+										</div>
+
+										<div className="md:col-span-2">
+											<label className="block text-sm font-medium text-gray-700 mb-2">Special Instructions</label>
+											<Controller name="specialInstructions" control={control} render={({ field }) => <textarea {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200 resize-none" rows={4} placeholder="Any special instructions for pickup or delivery..." />} />
+										</div>
+									</div>
 								</div>
 
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-									<Controller
-										name="email"
-										control={control}
-										rules={{
-											required: "Email is required",
-											pattern: {
-												value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i,
-												message: "Invalid email address",
-											},
-										}}
-										render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="email" placeholder="your.email@example.com" />}
-									/>
-									{errors.email && <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>}
-								</div>
-
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-									<Controller name="phone" control={control} rules={{ required: "Phone number is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="tel" placeholder="+44 7XXX XXXXXX" />} />
-									{errors.phone && <p className="mt-1 text-sm text-red-600">{errors.phone.message}</p>}
-								</div>
-
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-2">Preferred Moving Date</label>
-									<Controller name="movingDate" control={control} rules={{ required: "Moving date is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="date" />} />
-									{errors.movingDate && <p className="mt-1 text-sm text-red-600">{errors.movingDate.message}</p>}
-								</div>
-
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-2">Preferred Time</label>
-									<Controller
-										name="movingTime"
-										control={control}
-										render={({ field }) => (
-											<select className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" {...field}>
-												<option value="">Select time</option>
-												<option value="morning">Morning (8AM - 12PM)</option>
-												<option value="afternoon">Afternoon (12PM - 5PM)</option>
-												<option value="evening">Evening (5PM - 8PM)</option>
-												<option value="flexible">Flexible</option>
-											</select>
-										)}
-									/>
-								</div>
-
-								<div className="md:col-span-2">
-									<label className="block text-sm font-medium text-gray-700 mb-2">Special Instructions</label>
-									<Controller name="specialInstructions" control={control} render={({ field }) => <textarea {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200 resize-none" rows={4} placeholder="Any special instructions for pickup or delivery..." />} />
-								</div>
+								{/* Status Message */}
+								{submitStatus && (
+									<div className={`p-4 rounded-lg mt-4 ${submitStatus.type === "success" ? "bg-green-100 text-green-800 border-2 border-green-300" : "bg-red-100 text-red-800 border-2 border-red-300"}`}>
+										<p className="font-medium">{submitStatus.message}</p>
+									</div>
+								)}
 							</div>
+
+							{/* Selected Items Sidebar */}
+							<aside className="lg:col-span-3">
+								<div className="selected-items-sidebar sticky top-6">
+									<div className="sidebar-header">
+										<div className="sidebar-title">
+											<h5>Order Summary</h5>
+											<span className="items-count">{selectedItems.reduce((sum, item) => sum + item.quantity, 0)}</span>
+										</div>
+									</div>
+
+									<div className="selected-items-list max-h-96 overflow-y-auto">
+										{selectedItems.map((selectedItem, index) => {
+											const itemPrice = getItemPrice(selectedItem.item);
+											const itemTotal = itemPrice * selectedItem.quantity;
+											return (
+												<div key={index} className="selected-item">
+													<div className="flex items-start justify-between mb-1">
+														<h6 className="item-name flex-1 text-sm">{selectedItem.item}</h6>
+														<span className="text-sm font-semibold text-gray-700">£{itemTotal.toFixed(2)}</span>
+													</div>
+													<div className="flex items-center justify-between">
+														<span className="text-xs text-gray-500">
+															{selectedItem.quantity} × £{itemPrice.toFixed(2)}
+														</span>
+													</div>
+												</div>
+											);
+										})}
+									</div>
+
+									<div className="sidebar-footer">
+										{/* Distance charge if available */}
+										{locationState.routeDistance && locationState.routeDistance > 0 && (
+											<div className="mb-2 pb-2 border-b border-gray-200">
+												<div className="flex justify-between text-xs text-gray-600 mb-1">
+													<span>Distance ({locationState.routeDistance} mi)</span>
+													<span>£{calculateDistanceCharge().toFixed(2)}</span>
+												</div>
+											</div>
+										)}
+										<div className="subtotal-row">
+											<span className="subtotal-label">Subtotal (ex VAT)</span>
+											<span className="subtotal-amount">£{calculateSubtotal().toFixed(2)}</span>
+										</div>
+										<p className="text-xs text-gray-500 mt-2 text-center">Final price includes items, distance, and floor charges</p>
+									</div>
+								</div>
+							</aside>
 						</div>
 
 						<div className="flex flex-col sm:flex-row gap-4 sm:justify-between mt-6 lg:mt-8">
-							<MainBtn onClick={prevStep} text="Previous" className="bg-gray-500 hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" />
-							<MainBtn type="submit" text="Get Quote" className="bg-blue-500 hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2" />
+							<MainBtn onClick={prevStep} text="Previous" className="bg-gray-500 hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" disabled={isSubmitting} />
+							<MainBtn type="submit" text={isSubmitting ? "Submitting..." : "Get Quote"} className={`bg-blue-500 hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2 ${isSubmitting ? "opacity-60 cursor-not-allowed" : ""}`} disabled={isSubmitting} />
 						</div>
 					</div>
 				)}

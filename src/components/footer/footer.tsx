@@ -20,10 +20,10 @@ function Footer({}) {
 								</div>
 								<div className="contact-info">
 									<p>
-										<b>Location:</b> 123 High Street, London, UK
+										<b>Location:</b> 1 Larchfield House, Highbury Estate, London, N5 2DE
 									</p>
 									<p>
-										<b>Phone:</b> +44 20 7123 4567
+										<b>Phone:</b> 0203 793 9350
 									</p>
 									<p>
 										<b>E-mail:</b> info@fantasticmoves.co.uk
