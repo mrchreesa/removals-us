@@ -5,6 +5,7 @@ import MainBtn from "@/components/shared/button/main-btn";
 import { useLocationContext } from "@/contexts/LocationContext";
 import { strapiBookingService } from "@/services/strapi-booking.service";
 import LocationStep from "@/components/shared/form/location-step";
+import "@/app/assets/css/courier-service-form.css";
 
 function HomeRemovals() {
 	const HOURLY_RATE = 80; // Excluding VAT
@@ -18,8 +19,10 @@ function HomeRemovals() {
 	const [date, setDate] = useState<string>("");
 	const [timeSlot, setTimeSlot] = useState<string>("");
 	const [exactTime, setExactTime] = useState<string>("");
-	const [liftAvailable, setLiftAvailable] = useState<boolean>(false);
-	const [parkingAvailable, setParkingAvailable] = useState<boolean>(false);
+	const [pickupLiftAvailable, setPickupLiftAvailable] = useState<boolean>(false);
+	const [deliveryLiftAvailable, setDeliveryLiftAvailable] = useState<boolean>(false);
+	const [parkingDistance, setParkingDistance] = useState<number>(0);
+	const [parkingAvailable, setParkingAvailable] = useState<boolean>(true);
 	const [name, setName] = useState<string>("");
 	const [email, setEmail] = useState<string>("");
 	const [phone, setPhone] = useState<string>("");
@@ -33,12 +36,96 @@ function HomeRemovals() {
 		setToday(new Date().toISOString().split("T")[0]);
 	}, []);
 
+	const getHourlyRateByMen = (menCount: number): number => {
+		switch (menCount) {
+			case 1:
+				return 60; // 25% less than base
+			case 2:
+				return 80; // Base rate
+			case 3:
+				return 100; // Base + 25%
+			case 4:
+				return 149; // 3 men (£100) + van and man (£49)
+			default:
+				return 80;
+		}
+	};
+
+	// Calculate floor percentage charge based on floor level and lift availability
+	const getFloorPercentage = (floor: string, liftAvailable: boolean): number => {
+		// If lift is available and floor is not ground, always return 10%
+		if (liftAvailable && floor !== "Ground" && floor !== "Ground floor") {
+			return 10;
+		}
+
+		// Otherwise, use the standard floor charges
+		const floorMap: { [key: string]: number } = {
+			"Ground": 0,
+			"Ground floor": 0,
+			"1st floor": 15,
+			"2nd floor": 30,
+			"3rd floor": 45,
+			"4th floor": 55,
+			"5th floor": 65,
+		};
+		return floorMap[floor] || 0;
+	};
+
+	// Calculate parking charge based on distance
+	const calculateParkingCharge = (): number => {
+		// If parking is available (up to 20m), no charge
+		if (parkingAvailable) {
+			return 0;
+		}
+
+		// First 20m are free, charge for distance beyond that
+		const chargeableDistance = Math.max(0, parkingDistance - 20);
+
+		// Each 10m = 10% charge
+		const percentageCharge = (chargeableDistance / 10) * 10;
+
+		// Calculate base cost
+		const validHours = Number.isFinite(hours) ? Math.max(2, Math.floor(hours)) : 2;
+		const hourlyRate = getHourlyRateByMen(men);
+		const baseCost = validHours * hourlyRate;
+		const exactTimeSurcharge = timeSlot === "exact" ? 24 : 0;
+		const baseSubtotal = baseCost + exactTimeSurcharge;
+
+		// Calculate floor charges
+		const pickupFloor = locationState.pickupFloor || "Ground";
+		const deliveryFloor = locationState.dropoffFloor || "Ground";
+		const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
+		const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
+		const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+
+		const subtotalWithFloors = baseSubtotal + pickupFloorCharge + deliveryFloorCharge;
+
+		return (subtotalWithFloors * percentageCharge) / 100;
+	};
+
+	// Calculate the complete subtotal including all charges
 	const subtotalExVat = useMemo(() => {
 		const validHours = Number.isFinite(hours) ? Math.max(2, Math.floor(hours)) : 2;
-		const baseCost = validHours * HOURLY_RATE;
+		const hourlyRate = getHourlyRateByMen(men);
+		const baseCost = validHours * hourlyRate;
 		const exactTimeSurcharge = timeSlot === "exact" ? 24 : 0;
-		return baseCost + exactTimeSurcharge;
-	}, [hours, timeSlot]);
+		const baseSubtotal = baseCost + exactTimeSurcharge;
+
+		// Calculate floor charges
+		const pickupFloor = locationState.pickupFloor || "Ground";
+		const deliveryFloor = locationState.dropoffFloor || "Ground";
+		const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
+		const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
+		const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+
+		// Calculate parking charge
+		const parkingCharge = calculateParkingCharge();
+
+		// Return total with all charges
+		return baseSubtotal + pickupFloorCharge + deliveryFloorCharge + parkingCharge;
+	}, [hours, men, timeSlot, locationState.pickupFloor, locationState.dropoffFloor, pickupLiftAvailable, deliveryLiftAvailable, parkingDistance, parkingAvailable]);
 
 	const handleSubmit: React.FormEventHandler<HTMLFormElement> = async (e) => {
 		e.preventDefault();
@@ -52,14 +139,16 @@ function HomeRemovals() {
 				phone,
 				pickupLocation: locationState.pickupAddress,
 				pickupFloor: locationState.pickupFloor || "Ground floor",
+				pickupLiftAvailable,
 				deliveryLocation: locationState.dropoffAddress,
 				deliveryFloor: locationState.dropoffFloor || "Ground floor",
+				deliveryLiftAvailable,
 				hours: Math.max(2, Math.floor(hours || 2)),
 				men,
 				date,
 				timeSlot,
 				exactTime: timeSlot === "exact" ? exactTime : undefined,
-				liftAvailable,
+				parkingDistance,
 				parkingAvailable,
 				specialInstructions,
 				subtotalExVat,
@@ -96,7 +185,7 @@ function HomeRemovals() {
 				<div className="bg-white border-2 border-gray-200 rounded-2xl p-6 lg:p-8 shadow-lg shadow-gray-200/50">
 					<div className="mb-6 lg:mb-8 text-center">
 						<h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">Home Removals - Hourly Service</h1>
-						<p className="mt-2 text-gray-600 text-sm sm:text-base">£{HOURLY_RATE} per hour (ex VAT) • Minimum 2 hours</p>
+						<p className="mt-2 text-gray-600 text-sm sm:text-base">From £{HOURLY_RATE} per hour (ex VAT) • Minimum 2 hours</p>
 					</div>
 
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
@@ -109,11 +198,12 @@ function HomeRemovals() {
 						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
 							<label className="block text-sm font-semibold text-gray-800 mb-2">How many man?</label>
 							<select className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" value={men} onChange={(e) => setMen(parseInt(e.target.value))}>
-								<option value={1}>1 man</option>
-								<option value={2}>2 men</option>
-								<option value={3}>3 men</option>
-								<option value={4}>4 men</option>
+								<option value={1}>1 man - £60/hr</option>
+								<option value={2}>2 men - £80/hr (Standard)</option>
+								<option value={3}>3 men - £100/hr (+25%)</option>
+								<option value={4}>4 men - £149/hr (+ van & man)</option>
 							</select>
+							<p className="mt-1 text-xs text-gray-500">Price automatically adjusts based on your selection</p>
 						</div>
 
 						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
@@ -146,22 +236,6 @@ function HomeRemovals() {
 								</div>
 							)}
 						</div>
-
-						<div className="md:col-span-1 bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
-							<div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
-								<label className="inline-flex items-center gap-2 cursor-pointer select-none">
-									<input type="checkbox" checked={liftAvailable} onChange={(e) => setLiftAvailable(e.target.checked)} className="w-4 h-4 border-2 border-gray-300 rounded-md" />
-									<span className="text-gray-800 text-sm">Lift available?</span>
-								</label>
-
-								<label className="inline-flex items-center gap-2 cursor-pointer select-none">
-									<input type="checkbox" checked={parkingAvailable} onChange={(e) => setParkingAvailable(e.target.checked)} className="w-4 h-4 border-2 border-gray-300 rounded-md" />
-									<span className="text-gray-800 text-sm">
-										Is parking available? <span className="text-gray-500 font-normal">(up to 20m no charge)</span>
-									</span>
-								</label>
-							</div>
-						</div>
 					</div>
 
 					<div className="mt-6 lg:mt-8 grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 items-start">
@@ -171,9 +245,9 @@ function HomeRemovals() {
 								<>
 									<div className="mt-3 flex items-center justify-between text-sm">
 										<span className="text-gray-700">
-											Base rate ({Math.max(2, Math.floor(hours || 2))}h × £{HOURLY_RATE})
+											Base rate ({Math.max(2, Math.floor(hours || 2))}h × £{getHourlyRateByMen(men)})
 										</span>
-										<span className="text-gray-900">£{(Math.max(2, Math.floor(hours || 2)) * HOURLY_RATE).toFixed(2)}</span>
+										<span className="text-gray-900">£{(Math.max(2, Math.floor(hours || 2)) * getHourlyRateByMen(men)).toFixed(2)}</span>
 									</div>
 									<div className="mt-2 flex items-center justify-between text-sm">
 										<span className="text-gray-700">Exact time slot</span>
@@ -191,7 +265,7 @@ function HomeRemovals() {
 										<span className="text-xl font-bold text-gray-900">£{subtotalExVat.toFixed(2)}</span>
 									</div>
 									<p className="mt-2 text-xs text-gray-500">
-										Rate £{HOURLY_RATE}/hr • {Math.max(2, Math.floor(hours || 2))} hour(s) minimum applies
+										Rate £{getHourlyRateByMen(men)}/hr • {Math.max(2, Math.floor(hours || 2))} hour(s) minimum applies
 									</p>
 								</>
 							)}
@@ -207,48 +281,292 @@ function HomeRemovals() {
 			{/* Step 2: Pickup & Dropoff */}
 			{currentStep === 2 && (
 				<div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-white border-2 border-gray-200 rounded-2xl shadow-lg shadow-gray-200/50">
-					<LocationStep pickupLocation={locationState.pickupAddress} pickupFloor={locationState.pickupFloor || "Ground"} deliveryLocation={locationState.dropoffAddress} deliveryFloor={locationState.dropoffFloor || "Ground"} onPickupLocationChange={setPickupAddress} onPickupFloorChange={setPickupFloor} onDeliveryLocationChange={setDropoffAddress} onDeliveryFloorChange={setDropoffFloor} onPrevious={() => setCurrentStep(1)} onNext={() => setCurrentStep(3)} showPrefilledMessage={false} />
+					<LocationStep
+						pickupLocation={locationState.pickupAddress}
+						pickupFloor={locationState.pickupFloor || "Ground"}
+						deliveryLocation={locationState.dropoffAddress}
+						deliveryFloor={locationState.dropoffFloor || "Ground"}
+						pickupLiftAvailable={pickupLiftAvailable}
+						deliveryLiftAvailable={deliveryLiftAvailable}
+						onPickupLocationChange={setPickupAddress}
+						onPickupFloorChange={setPickupFloor}
+						onDeliveryLocationChange={setDropoffAddress}
+						onDeliveryFloorChange={setDropoffFloor}
+						onPickupLiftAvailableChange={setPickupLiftAvailable}
+						onDeliveryLiftAvailableChange={setDeliveryLiftAvailable}
+						onPrevious={() => setCurrentStep(1)}
+						onNext={() => setCurrentStep(3)}
+						showPrefilledMessage={false}
+					/>
 				</div>
 			)}
 
 			{/* Step 3: Contact & Additional Details */}
 			{currentStep === 3 && (
-				<div className="bg-white border-2 border-gray-200 rounded-2xl p-6 lg:p-8 shadow-lg shadow-gray-200/50">
-					<div className="mb-6 lg:mb-8 text-center">
-						<h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">Contact & Booking Details</h2>
-						<p className="mt-2 text-gray-600 text-sm sm:text-base">Provide your contact information and preferences</p>
+				<div className="space-y-6 lg:space-y-8">
+					<div className="text-center lg:text-left">
+						<h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2">Contact & Booking Details</h2>
+						<p className="text-gray-600 text-sm sm:text-base">Provide your contact information and preferences</p>
 					</div>
 
 					<form onSubmit={handleSubmit} noValidate>
-						<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-							<div>
-								<label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-								<input className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" required />
+						{/* Layout: Left contact form, Right booking summary */}
+						<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
+							{/* Contact Form */}
+							<div className="lg:col-span-9">
+								<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50 hover:shadow-xl hover:shadow-gray-300/30 transition-all duration-300">
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+											<input className="w-full px-4 py-3 text-gray-800 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" required />
+										</div>
+
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+											<input className="w-full px-4 py-3 text-gray-800 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your.email@example.com" required />
+										</div>
+
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+											<input className="w-full px-4 py-3 text-gray-800 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+44 7XXX XXXXXX" required />
+										</div>
+
+										{/* Parking Distance Slider */}
+										<div className="md:col-span-1">
+											<label className="block text-sm font-medium text-gray-700 mb-2">
+												Parking Distance from Entrance
+												<span className="ml-2 text-xs font-normal text-green-600">(First 20m free)</span>
+											</label>
+											<div className="relative p-2 bg-gradient-to-br from-gray-50 to-blue-50 rounded-lg border-2 border-gray-200">
+												<div className="flex items-center justify-between mb-2">
+													<div className="flex items-center gap-2">
+														<span className="text-sm font-bold text-gray-800">{parkingDistance}m</span>
+														{parkingDistance <= 20 && (
+															<div className="flex w-full justify-center">
+																<div className="px-1 py-0.3 bg-green-100 text-green-700 rounded-full text-xs font-semibold flex items-center gap-1">
+																	<svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+																		<path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+																	</svg>
+																	Free
+																</div>
+															</div>
+														)}
+													</div>
+													{parkingDistance > 20 && <span className="text-xs text-gray-600">+{parkingDistance - 20}m charged</span>}
+												</div>
+
+												<div className="relative">
+													<input
+														type="range"
+														min="0"
+														max="200"
+														step="10"
+														value={parkingDistance}
+														onChange={(e) => {
+															const value = parseInt(e.target.value);
+															setParkingDistance(value);
+															setParkingAvailable(value <= 20);
+														}}
+														className="w-full h-1.5 rounded-lg appearance-none cursor-pointer parking-slider"
+														style={{
+															background: `linear-gradient(to right, 
+																#10b981 0%, 
+																#10b981 ${(30 / 200) * 100}%, 
+																#fbbf24 ${(30 / 200) * 100}%, 
+																#fbbf24 ${(100 / 200) * 100}%, 
+																#fbbf24 100%)`,
+														}}
+													/>
+													<style jsx>{`
+														.parking-slider::-webkit-slider-thumb {
+															appearance: none;
+															width: 20px;
+															height: 20px;
+															border-radius: 50%;
+															background: #1e40af;
+															cursor: pointer;
+															border: 3px solid white;
+															box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+															transition: transform 0.15s ease;
+														}
+														.parking-slider::-webkit-slider-thumb:hover {
+															transform: scale(1.15);
+															box-shadow: 0 3px 12px rgba(30, 64, 175, 0.4);
+														}
+														.parking-slider::-moz-range-thumb {
+															width: 20px;
+															height: 20px;
+															border-radius: 50%;
+															background: #1e40af;
+															cursor: pointer;
+															border: 3px solid white;
+															box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+															transition: transform 0.15s ease;
+														}
+														.parking-slider::-moz-range-thumb:hover {
+															transform: scale(1.15);
+															box-shadow: 0 3px 12px rgba(30, 64, 175, 0.4);
+														}
+													`}</style>
+												</div>
+											</div>
+										</div>
+
+										<div className="md:col-span-2">
+											<label className="block text-sm font-medium text-gray-700 mb-2">Special Instructions</label>
+											<textarea className="w-full px-4 py-3 text-gray-800 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200 resize-none" rows={4} value={specialInstructions} onChange={(e) => setSpecialInstructions(e.target.value)} placeholder="Any special instructions for pickup or delivery..." />
+										</div>
+									</div>
+								</div>
+
+								{/* Status Message */}
+								{submitStatus && (
+									<div className={`p-4 rounded-lg mt-4 ${submitStatus.type === "success" ? "bg-green-100 text-green-800 border-2 border-green-300" : "bg-red-100 text-red-800 border-2 border-red-300"}`}>
+										<p className="font-medium">{submitStatus.message}</p>
+									</div>
+								)}
 							</div>
-							<div>
-								<label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-								<input className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your.email@example.com" required />
-							</div>
-							<div>
-								<label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-								<input className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+44 7XXX XXXXXX" required />
-							</div>
-							<div className="md:col-span-2">
-								<label className="block text-sm font-medium text-gray-700 mb-2">Special Instructions</label>
-								<textarea className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 resize-none" rows={4} value={specialInstructions} onChange={(e) => setSpecialInstructions(e.target.value)} placeholder="Any special instructions for pickup or delivery..." />
-							</div>
+
+							{/* Booking Summary Sidebar */}
+							<aside className="lg:col-span-3">
+								<div className="selected-items-sidebar sticky top-6">
+									<div className="sidebar-header">
+										<div className="sidebar-title">
+											<h5>Booking Summary</h5>
+										</div>
+									</div>
+
+									<div className="space-y-3 mb-4">
+										<div className="flex justify-between text-sm">
+											<span className="text-gray-600">Service:</span>
+											<span className="font-semibold text-gray-900">Home Removals</span>
+										</div>
+										<div className="flex justify-between text-sm">
+											<span className="text-gray-600">Duration:</span>
+											<span className="font-semibold text-gray-900">{Math.max(2, Math.floor(hours || 2))} hours</span>
+										</div>
+										<div className="flex justify-between text-sm">
+											<span className="text-gray-600">Team Size:</span>
+											<span className="font-semibold text-gray-900">
+												{men} {men === 1 ? "man" : "men"}
+											</span>
+										</div>
+										<div className="flex justify-between text-sm">
+											<span className="text-gray-600">Date:</span>
+											<span className="font-semibold text-gray-900">{date || "Not set"}</span>
+										</div>
+										<div className="flex justify-between text-sm">
+											<span className="text-gray-600">Time Slot:</span>
+											<span className="font-semibold text-gray-900 capitalize">{timeSlot === "exact" ? `Exact: ${exactTime}` : timeSlot || "Not set"}</span>
+										</div>
+									</div>
+
+									<div className="sidebar-footer">
+										{/* Base rate */}
+										<div className="mb-2 pb-2 border-b border-gray-200">
+											<div className="flex justify-between text-xs text-gray-600">
+												<span className="font-medium">Base rate</span>
+												<span className="font-medium">£{(Math.max(2, Math.floor(hours || 2)) * getHourlyRateByMen(men)).toFixed(2)}</span>
+											</div>
+										</div>
+
+										{/* Exact time slot surcharge */}
+										{timeSlot === "exact" && (
+											<div className="mb-2 pb-2 border-b border-gray-200">
+												<div className="flex justify-between text-xs text-gray-600 mb-1">
+													<span>Exact time slot</span>
+													<span>£24.00</span>
+												</div>
+											</div>
+										)}
+
+										{/* Floor charges if applicable */}
+										{(() => {
+											const validHours = Number.isFinite(hours) ? Math.max(2, Math.floor(hours)) : 2;
+											const hourlyRate = getHourlyRateByMen(men);
+											const baseCost = validHours * hourlyRate;
+											const exactTimeSurcharge = timeSlot === "exact" ? 24 : 0;
+											const baseSubtotal = baseCost + exactTimeSurcharge;
+
+											const pickupFloor = locationState.pickupFloor || "Ground";
+											const deliveryFloor = locationState.dropoffFloor || "Ground";
+											const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+											const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
+											const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
+											const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+
+											return (
+												(pickupFloorCharge > 0 || deliveryFloorCharge > 0) && (
+													<div className="mb-2 pb-2 border-b border-gray-200">
+														{pickupFloorCharge > 0 && (
+															<div className="flex justify-between text-xs text-gray-600 mb-1">
+																<span>
+																	Pickup Floor ({pickupFloor}
+																	{pickupLiftAvailable ? " - with lift" : ""})
+																</span>
+																<span>£{pickupFloorCharge.toFixed(2)}</span>
+															</div>
+														)}
+														{deliveryFloorCharge > 0 && (
+															<div className="flex justify-between text-xs text-gray-600 mb-1">
+																<span>
+																	Delivery Floor ({deliveryFloor}
+																	{deliveryLiftAvailable ? " - with lift" : ""})
+																</span>
+																<span>£{deliveryFloorCharge.toFixed(2)}</span>
+															</div>
+														)}
+													</div>
+												)
+											);
+										})()}
+
+										{/* Parking charge if applicable */}
+										{(() => {
+											const parkingCharge = calculateParkingCharge();
+											const chargeableDistance = Math.max(0, parkingDistance - 20);
+											const percentageCharge = (chargeableDistance / 10) * 10;
+
+											return (
+												parkingCharge > 0 &&
+												!parkingAvailable && (
+													<div className="mb-2 pb-2 border-b border-gray-200">
+														<div className="flex justify-between text-xs text-gray-600 mb-1">
+															<span className="flex items-center gap-1">Parking Distance Charge ({percentageCharge}%)</span>
+															<span>£{parkingCharge.toFixed(2)}</span>
+														</div>
+													</div>
+												)
+											);
+										})()}
+
+										<div className="mb-2 pb-2 border-b border-gray-200">
+											<div className="flex justify-between text-xs text-gray-600">
+												<span className="font-medium">Subtotal (ex VAT)</span>
+												<span className="font-medium">£{subtotalExVat.toFixed(2)}</span>
+											</div>
+										</div>
+
+										<div className="mb-2 pb-2 border-b border-gray-200">
+											<div className="flex justify-between text-xs text-gray-600">
+												<span className="font-medium">VAT (20%)</span>
+												<span className="font-medium">£{(subtotalExVat * 0.2).toFixed(2)}</span>
+											</div>
+										</div>
+
+										<div className="subtotal-row">
+											<span className="subtotal-label">Total (inc VAT)</span>
+											<span className="subtotal-amount">£{(subtotalExVat * 1.2).toFixed(2)}</span>
+										</div>
+										<p className="text-xs text-gray-500 mt-2 text-center">Final price includes 20% VAT</p>
+									</div>
+								</div>
+							</aside>
 						</div>
 
-						{/* Status Message */}
-						{submitStatus && (
-							<div className={`p-4 rounded-lg ${submitStatus.type === "success" ? "bg-green-100 text-green-800 border-2 border-green-300" : "bg-red-100 text-red-800 border-2 border-red-300"}`}>
-								<p className="font-medium">{submitStatus.message}</p>
-							</div>
-						)}
-
-						<div className="flex flex-col sm:flex-row gap-4 sm:justify-between mt-6 lg:mt-8">
-							<MainBtn onClick={() => setCurrentStep(2)} text="Previous" className="bg-gray-500 hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" disabled={isSubmitting} />
-							<MainBtn type="submit" text={isSubmitting ? "Submitting..." : "Get Quote"} className={`bg-blue-500 hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2 ${isSubmitting ? "opacity-60 cursor-not-allowed" : ""}`} disabled={isSubmitting} />
+						<div className="flex flex-col sm:flex-row gap-4 w-full sm:justify-between mt-6 lg:mt-8">
+							<MainBtn onClick={() => setCurrentStep(2)} text="Previous" className="bg-gray-500 !w-full sm:!w-auto hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" disabled={isSubmitting} />
+							<MainBtn type="submit" text={isSubmitting ? "Submitting..." : "Get Quote"} className={`bg-blue-500 !w-full sm:!w-auto !rounded-lg hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 font-semibold text-base lg:text-lg order-1 sm:order-2 ${isSubmitting ? "opacity-60 cursor-not-allowed" : ""}`} disabled={isSubmitting} />
 						</div>
 					</form>
 				</div>

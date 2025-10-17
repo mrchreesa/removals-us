@@ -84,9 +84,6 @@ const GoogleMap: React.FC<RouteMapProps> = ({ pickupAddress, dropoffAddress, cla
 							const distanceInMiles = distanceInMeters * 0.000621371;
 							const durationInMinutes = durationInSeconds / 60;
 
-							console.log(`Route distance: ${distanceInMiles.toFixed(2)} miles`);
-							console.log(`Route duration: ${durationInMinutes.toFixed(0)} minutes`);
-
 							// Store in context for payment logic
 							setRouteDistance(parseFloat(distanceInMiles.toFixed(2)), parseFloat(durationInMinutes.toFixed(0)));
 						}

@@ -11,27 +11,16 @@ function Expertise3({}) {
 				<div className="col-lg-6   ">
 					<div className="expertise-content">
 						<div className="section-title">
-							<p className="text-white">We Provide Best Moving Systems</p>
-							<h2 className="text-white">We Delivering The Best Global Logistics Solutions</h2>
+							<p className="text-white">We Provide Best Courier and Delivery Solutions</p>
+							<h2 className="text-white">We Delivering The Best Courier and Delivery Solutions</h2>
 						</div>
-						<p className="text-white">Our expertise officer Lorem ipsum dolor sit amet consectetur, adipisicing elit. Omnis tenetur impedit vitae temporibus, nesciunt perferendis?</p>
+						<p className="text-white">Our expertise officers are dedicated to providing the best possible service to our clients. We are committed to delivering the highest quality of service to our clients.</p>
 						<ProgressBarArea />
 					</div>
 				</div>
 				<div className="col-lg-6">
 					<div className="expertise-img position-relative">
-						<Image src="/img/expertise.jpg" alt="Background Image" fill style={{ objectFit: "cover" }} quality={100} priority />
-					</div>
-					<div className="subscribed-wrap">
-						<div className="subscribe-form">
-							<h3>Join the community of over a million people</h3>
-							<form action="/">
-								<input type="email" placeholder="Your email" />
-								<button type="submit">
-									<i className="las la-envelope"></i>
-								</button>
-							</form>
-						</div>
+						<Image src="/img/project/2-2.png" alt="Background Image" fill style={{ objectFit: "cover" }} quality={100} priority />
 					</div>
 				</div>
 			</div>

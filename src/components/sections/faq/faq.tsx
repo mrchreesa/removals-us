@@ -19,19 +19,6 @@ function Faq({}) {
 							))}
 						</div>
 					</div>
-					<div className="col-xl-4 col-lg-4">
-						<div className="question-section">
-							<h6>Have any Question?</h6>
-							<form action="sendemail.php">
-								<input type="text" name="name" id="name" required placeholder="Full Name" />
-								<input type="email" name="email" id="email" required placeholder="Your E-mail" />
-								<textarea name="message" id="message" cols={30} rows={10} required placeholder="How can help you?"></textarea>
-								<button type="submit" className="main-btn white">
-									Submit Request
-								</button>
-							</form>
-						</div>
-					</div>
 				</div>
 			</div>
 		</div>

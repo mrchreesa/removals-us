@@ -429,7 +429,7 @@
 }
 
 .selected-item {
-	padding: 10px;
+	padding: 10px 7px;
 	background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
 	border-radius: 16px;
 	border: 2px solid #e2e8f0;

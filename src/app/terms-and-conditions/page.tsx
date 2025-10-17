@@ -17,7 +17,7 @@ function TermsAndConditionsPage() {
 
 								<p className="mb-4">Welcome to Fantastic Moves Ltd, London's trusted removals and courier specialists. By booking or using our services, you agree to be bound by these Terms & Conditions ("Terms").</p>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">1. About Us</h2>
 								<div className="mb-4">
@@ -35,7 +35,7 @@ function TermsAndConditionsPage() {
 									<p className="mt-3">We are a professional removals and courier company serving London and the UK, offering house and office removals, courier transport, packing services, and storage assistance.</p>
 								</div>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">2. Services Covered</h2>
 								<ul className="mb-4">
@@ -47,7 +47,7 @@ function TermsAndConditionsPage() {
 									<li>Long-Distance and Same-Day Moves</li>
 								</ul>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">3. Quotations & Bookings</h2>
 								<ul className="mb-4">
@@ -58,7 +58,7 @@ function TermsAndConditionsPage() {
 									<li>If payment is not received before the scheduled date, the booking may be cancelled or delayed.</li>
 								</ul>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">4. Additional Work & Time</h2>
 								<ul className="mb-4">
@@ -67,7 +67,7 @@ function TermsAndConditionsPage() {
 									<li>Any changes to scope will be communicated on-site before continuing.</li>
 								</ul>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">5. Congestion, Tolls & Parking</h2>
 								<ul className="mb-4">
@@ -76,7 +76,7 @@ function TermsAndConditionsPage() {
 									<li>Parking fines caused by lack of customer arrangements may be charged directly to the customer.</li>
 								</ul>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">6. Payment Terms</h2>
 								<ul className="mb-4">
@@ -86,7 +86,7 @@ function TermsAndConditionsPage() {
 									<li>Deposits, where applicable, are non-refundable except where stated otherwise in Section 8.</li>
 								</ul>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">7. Insurance & Liability</h2>
 								<p className="mb-3">We take pride in delivering a professional, careful, and reliable service. However, certain limits apply to our liability and cover:</p>
@@ -114,7 +114,7 @@ function TermsAndConditionsPage() {
 									<li>Indirect loss (loss of profit, emotional distress, or business loss)</li>
 								</ul>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">8. Cancellations & Refunds</h2>
 								<ul className="mb-4">
@@ -131,7 +131,7 @@ function TermsAndConditionsPage() {
 									<li>Rescheduling is permitted with 48 hours' notice subject to availability.</li>
 								</ul>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">9. Customer Responsibilities</h2>
 								<p className="mb-2">You must:</p>
@@ -147,7 +147,7 @@ function TermsAndConditionsPage() {
 									<strong>Failure to comply may void insurance cover and result in extra charges.</strong>
 								</p>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">10. Delays & Force Majeure</h2>
 								<p className="mb-2">Fantastic Moves Ltd will not be liable for delays or cancellations caused by:</p>
@@ -163,14 +163,14 @@ function TermsAndConditionsPage() {
 								<h2 className="mb-4">11. Subcontractors</h2>
 								<p className="mb-4">We may engage professional subcontractors or partner carriers to complete your job. All partners are insured and quality-checked, but the Company retains full responsibility for customer service and adherence to these Terms.</p>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">12. Complaints</h2>
 								<p className="mb-4">
 									All claims or complaints must be submitted in writing to <a href="mailto:info@fantasticmoves.co.uk">info@fantasticmoves.co.uk</a> within 72 hours of delivery. Include photos, receipts, and details of the issue. We respond to all written claims within 7 working days.
 								</p>
 
-								<hr className="my-5" />
+								<hr className="my-3" />
 
 								<h2 className="mb-4">13. Limitation of Liability</h2>
 								<ul className="mb-4">

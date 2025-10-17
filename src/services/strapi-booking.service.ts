@@ -97,7 +97,7 @@ class StrapiBookingService {
 	/**
 	 * Create a new booking for courier service
 	 */
-	async createCourierBooking(formData: { name: string; email: string; phone: string; pickupLocation: string; pickupFloor: string; deliveryLocation: string; deliveryFloor: string; selectedItems: Array<{ category: string; item: string; quantity: number }>; movingDate: string; movingTime?: string; specialInstructions?: string }): Promise<{ success: boolean; data?: any; error?: string }> {
+	async createCourierBooking(formData: { name: string; email: string; phone: string; pickupLocation: string; pickupFloor: string; deliveryLocation: string; deliveryFloor: string; pickupLiftAvailable?: boolean; deliveryLiftAvailable?: boolean; selectedItems: Array<{ category: string; item: string; quantity: number }>; movingDate: string; movingTime?: string; specialInstructions?: string; parkingAvailable?: boolean; parkingDistance?: number }): Promise<{ success: boolean; data?: any; error?: string }> {
 		try {
 			// Transform selected items to line items
 			const lineItems: LineItem[] = formData.selectedItems.map((item) => ({
@@ -112,8 +112,8 @@ class StrapiBookingService {
 				customer_name: formData.name,
 				customer_email: formData.email,
 				customer_phone: this.parsePhoneNumber(formData.phone),
-				pickup_address: this.parseAddress(formData.pickupLocation, formData.pickupFloor, formData.specialInstructions),
-				dropoff_address: this.parseAddress(formData.deliveryLocation, formData.deliveryFloor),
+				pickup_address: this.parseAddress(formData.pickupLocation, formData.pickupFloor, formData.specialInstructions, formData.pickupLiftAvailable),
+				dropoff_address: this.parseAddress(formData.deliveryLocation, formData.deliveryFloor, undefined, formData.deliveryLiftAvailable),
 				service_details: [
 					{
 						__component: "service.courier-per-item",
@@ -148,7 +148,7 @@ class StrapiBookingService {
 	/**
 	 * Create a new booking for home removal service
 	 */
-	async createRemovalBooking(formData: { name: string; email: string; phone: string; pickupLocation: string; pickupFloor: string; deliveryLocation: string; deliveryFloor: string; hours: number; men: number; date: string; timeSlot?: string; exactTime?: string; liftAvailable: boolean; parkingAvailable: boolean; specialInstructions?: string; subtotalExVat: number }): Promise<{ success: boolean; data?: any; error?: string }> {
+	async createRemovalBooking(formData: { name: string; email: string; phone: string; pickupLocation: string; pickupFloor: string; pickupLiftAvailable?: boolean; deliveryLocation: string; deliveryFloor: string; deliveryLiftAvailable?: boolean; hours: number; men: number; date: string; timeSlot?: string; exactTime?: string; parkingDistance?: number; parkingAvailable?: boolean; specialInstructions?: string; subtotalExVat: number }): Promise<{ success: boolean; data?: any; error?: string }> {
 		try {
 			// Construct datetime from date and time slot
 			const datetime = this.constructRemovalDatetime(formData.date, formData.timeSlot, formData.exactTime);
@@ -157,8 +157,8 @@ class StrapiBookingService {
 				customer_name: formData.name,
 				customer_email: formData.email,
 				customer_phone: this.parsePhoneNumber(formData.phone),
-				pickup_address: this.parseAddress(formData.pickupLocation, formData.pickupFloor, formData.specialInstructions, formData.liftAvailable),
-				dropoff_address: this.parseAddress(formData.deliveryLocation, formData.deliveryFloor, undefined, formData.liftAvailable),
+				pickup_address: this.parseAddress(formData.pickupLocation, formData.pickupFloor, formData.specialInstructions, formData.pickupLiftAvailable),
+				dropoff_address: this.parseAddress(formData.deliveryLocation, formData.deliveryFloor, undefined, formData.deliveryLiftAvailable),
 				service_details: [
 					{
 						__component: "service.removal-per-hour",

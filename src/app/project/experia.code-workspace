@@ -1,11 +1,7 @@
 {
 	"folders": [
 		{
-			"path": "../../.."
-		},
-		{
-			"path": "../../../../removals-backend"
+			"path": "../faq"
 		}
-	],
-	"settings": {}
+	]
 }

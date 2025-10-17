@@ -25,7 +25,9 @@ function PricingCards() {
 										</li>
 									))}
 								</ul>
-								<button className="site-btn">Choose Plan</button>
+								<Link href={item.href} className="site-btn">
+									Choose Plan
+								</Link>
 							</div>
 						</div>
 					))}

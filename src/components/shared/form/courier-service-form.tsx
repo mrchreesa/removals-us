@@ -43,12 +43,16 @@ type FormData = {
 	pickupFloor: string;
 	deliveryLocation: string;
 	deliveryFloor: string;
+	pickupLiftAvailable: boolean;
+	deliveryLiftAvailable: boolean;
 	movingDate: string;
 	movingTime: string;
 	specialInstructions: string;
 	name: string;
 	email: string;
 	phone: string;
+	parkingAvailable: boolean;
+	parkingDistance: number;
 };
 
 interface PricingItem {
@@ -86,12 +90,16 @@ const CourierServiceForm: React.FC = () => {
 			pickupFloor: locationState.pickupFloor || "Ground",
 			deliveryLocation: locationState.dropoffAddress,
 			deliveryFloor: locationState.dropoffFloor || "Ground",
+			pickupLiftAvailable: false,
+			deliveryLiftAvailable: false,
 			movingDate: "",
 			movingTime: "",
 			specialInstructions: "",
 			name: "",
 			email: "",
 			phone: "",
+			parkingAvailable: true,
+			parkingDistance: 20,
 		},
 	});
 
@@ -135,8 +143,35 @@ const CourierServiceForm: React.FC = () => {
 		return pricingItem ? pricingItem["Price (ex VAT)"] : 0;
 	};
 
-	// Get floor percentage based on floor value
-	const getFloorPercentage = (floor: string): number => {
+	// Calculate total price for an item with quantity-based pricing
+	// After 4th item, additional items are half price (excluding boxes)
+	const calculateItemTotal = (selectedItem: SelectedItem): number => {
+		const basePrice = getItemPrice(selectedItem.item);
+		const quantity = selectedItem.quantity;
+		const isBox = selectedItem.category.toLowerCase().includes("box") || selectedItem.item.toLowerCase().includes("box");
+
+		// If it's a box or quantity <= 4, use regular pricing
+		if (isBox || quantity <= 4) {
+			return basePrice * quantity;
+		}
+
+		// For non-box items with quantity > 4: first 4 at full price, rest at half price
+		const firstFourTotal = basePrice * 4;
+		const remainingItems = quantity - 4;
+		const remainingTotal = (basePrice / 2) * remainingItems;
+
+		return firstFourTotal + remainingTotal;
+	};
+
+	// Get floor percentage based on floor value and lift availability
+	// If lift is available, use 10% flat charge, otherwise use the floor-specific percentage
+	const getFloorPercentage = (floor: string, liftAvailable: boolean): number => {
+		// If lift is available and floor is not ground, always return 10%
+		if (liftAvailable && floor !== "Ground") {
+			return 10;
+		}
+
+		// Otherwise, use the standard floor charges
 		const floorMap: { [key: string]: number } = {
 			"Ground": 0,
 			"1st floor": 15,
@@ -160,20 +195,112 @@ const CourierServiceForm: React.FC = () => {
 		return charge;
 	};
 
-	const calculateSubtotal = (): number => {
-		// Calculate base subtotal from items
+	// Calculate parking charge
+	const calculateParkingCharge = (): number => {
+		const parkingAvailable = watch("parkingAvailable");
+		const parkingDistance = watch("parkingDistance");
+
+		// If parking is available (up to 20m), no charge
+		if (parkingAvailable) {
+			return 0;
+		}
+
+		// First 20m are free, charge for distance beyond that
+		const chargeableDistance = Math.max(0, parkingDistance - 20);
+
+		// Each 10m = 10% charge
+		const percentageCharge = (chargeableDistance / 10) * 10;
+
+		// Calculate base subtotal (items + floor charges)
 		const baseSubtotal = selectedItems.reduce((total, item) => {
-			const price = getItemPrice(item.item);
-			return total + price * item.quantity;
+			return total + calculateItemTotal(item);
 		}, 0);
 
-		// Get current floor values
 		const pickupFloor = watch("pickupFloor") || "Ground";
 		const deliveryFloor = watch("deliveryFloor") || "Ground";
+		const pickupLiftAvailable = watch("pickupLiftAvailable") || false;
+		const deliveryLiftAvailable = watch("deliveryLiftAvailable") || false;
+		const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
+		const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
+		const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
 
-		// Calculate floor charges
-		const pickupFloorPercentage = getFloorPercentage(pickupFloor);
-		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor);
+		const subtotalWithFloors = baseSubtotal + pickupFloorCharge + deliveryFloorCharge;
+
+		return (subtotalWithFloors * percentageCharge) / 100;
+	};
+
+	// Calculate date-based surcharge (same day or next day)
+	const calculateDateSurcharge = (): { charge: number; percentage: number; label: string } => {
+		const movingDate = watch("movingDate");
+
+		if (!movingDate) {
+			return { charge: 0, percentage: 0, label: "" };
+		}
+
+		const today = new Date();
+		today.setHours(0, 0, 0, 0);
+
+		const selectedDate = new Date(movingDate);
+		selectedDate.setHours(0, 0, 0, 0);
+
+		const tomorrow = new Date(today);
+		tomorrow.setDate(tomorrow.getDate() + 1);
+
+		// Calculate base subtotal (items + floor charges + distance + parking)
+		const baseSubtotal = selectedItems.reduce((total, item) => {
+			return total + calculateItemTotal(item);
+		}, 0);
+
+		const pickupFloor = watch("pickupFloor") || "Ground";
+		const deliveryFloor = watch("deliveryFloor") || "Ground";
+		const pickupLiftAvailable = watch("pickupLiftAvailable") || false;
+		const deliveryLiftAvailable = watch("deliveryLiftAvailable") || false;
+		const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
+		const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
+		const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+		const distanceCharge = calculateDistanceCharge();
+		const parkingCharge = calculateParkingCharge();
+
+		const subtotalBeforeDateSurcharge = baseSubtotal + pickupFloorCharge + deliveryFloorCharge + distanceCharge + parkingCharge;
+
+		// Check if same day (today)
+		if (selectedDate.getTime() === today.getTime()) {
+			return {
+				charge: subtotalBeforeDateSurcharge * 1.0, // 100% surcharge
+				percentage: 100,
+				label: "Same Day Booking",
+			};
+		}
+
+		// Check if next day (tomorrow)
+		if (selectedDate.getTime() === tomorrow.getTime()) {
+			return {
+				charge: subtotalBeforeDateSurcharge * 0.5, // 50% surcharge
+				percentage: 50,
+				label: "Next Day Booking",
+			};
+		}
+
+		return { charge: 0, percentage: 0, label: "" };
+	};
+
+	const calculateSubtotal = (): number => {
+		// Calculate base subtotal from items with quantity-based pricing
+		const baseSubtotal = selectedItems.reduce((total, item) => {
+			return total + calculateItemTotal(item);
+		}, 0);
+
+		// Get current floor values and lift availability
+		const pickupFloor = watch("pickupFloor") || "Ground";
+		const deliveryFloor = watch("deliveryFloor") || "Ground";
+		const pickupLiftAvailable = watch("pickupLiftAvailable") || false;
+		const deliveryLiftAvailable = watch("deliveryLiftAvailable") || false;
+
+		// Calculate floor charges (will be 10% if lift available, otherwise standard percentages)
+		const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
 
 		// Apply floor charges to base subtotal
 		const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
@@ -182,8 +309,14 @@ const CourierServiceForm: React.FC = () => {
 		// Calculate distance charge
 		const distanceCharge = calculateDistanceCharge();
 
-		// Return total with floor charges and distance charge
-		return baseSubtotal + pickupFloorCharge + deliveryFloorCharge + distanceCharge;
+		// Calculate parking charge
+		const parkingCharge = calculateParkingCharge();
+
+		// Calculate date-based surcharge
+		const dateSurcharge = calculateDateSurcharge();
+
+		// Return total with all charges including date surcharge
+		return baseSubtotal + pickupFloorCharge + deliveryFloorCharge + distanceCharge + parkingCharge + dateSurcharge.charge;
 	};
 
 	// Search functionality
@@ -300,10 +433,14 @@ const CourierServiceForm: React.FC = () => {
 				pickupFloor: data.pickupFloor,
 				deliveryLocation: data.deliveryLocation,
 				deliveryFloor: data.deliveryFloor,
+				pickupLiftAvailable: data.pickupLiftAvailable,
+				deliveryLiftAvailable: data.deliveryLiftAvailable,
 				selectedItems: selectedItems,
 				movingDate: data.movingDate,
 				movingTime: data.movingTime,
 				specialInstructions: data.specialInstructions,
+				parkingAvailable: data.parkingAvailable,
+				parkingDistance: data.parkingDistance,
 			});
 
 			if (result.success) {
@@ -517,7 +654,7 @@ const CourierServiceForm: React.FC = () => {
 														</div>
 													</div>
 												) : (
-													<button type="button" className="qty-btn !px-5 !py-3 !text-sm" onClick={() => addItem(activeCategory, item)}>
+													<button type="button" className="qty-btn !px-10 md:!px-5 !py-3 !text-sm" onClick={() => addItem(activeCategory, item)}>
 														Add
 													</button>
 												)}
@@ -527,7 +664,7 @@ const CourierServiceForm: React.FC = () => {
 								</div>
 
 								{/* Continue */}
-								<div className="flex justify-center mt-6 lg:mt-8">
+								<div className="flex justify-center mt-6 lg:mt-8 hidden md:flex">
 									<MainBtn onClick={nextStep} text="Continue" className={`primary w-full sm:w-auto px-8 lg:px-12 py-3 lg:py-4 text-base lg:text-lg ${selectedItems.length === 0 ? "opacity-60 pointer-events-none" : ""}`} disabled={selectedItems.length === 0} />
 								</div>
 							</section>
@@ -552,8 +689,7 @@ const CourierServiceForm: React.FC = () => {
 										<>
 											<div className="selected-items-list">
 												{selectedItems.map((selectedItem, index) => {
-													const itemPrice = getItemPrice(selectedItem.item);
-													const itemTotal = itemPrice * selectedItem.quantity;
+													const itemTotal = calculateItemTotal(selectedItem);
 													return (
 														<div key={index} className="selected-item w-full flex items-center justify-between">
 															<h6 className="item-name flex-1">{selectedItem.item}</h6>
@@ -575,13 +711,12 @@ const CourierServiceForm: React.FC = () => {
 
 											<div className="sidebar-footer">
 												<div className="subtotal-row">
-													<span className="subtotal-label">Items Total (ex VAT)</span>
+													<span className="subtotal-label">Items Total </span>
 													<span className="subtotal-amount">
 														£
 														{selectedItems
 															.reduce((total, item) => {
-																const price = getItemPrice(item.item);
-																return total + price * item.quantity;
+																return total + calculateItemTotal(item);
 															}, 0)
 															.toFixed(2)}
 													</span>
@@ -593,6 +728,10 @@ const CourierServiceForm: React.FC = () => {
 								</div>
 							</aside>
 						</div>
+						{/* Continue */}
+						<div className="flex justify-center w-full mt-6 lg:mt-8 md:hidden">
+							<MainBtn onClick={nextStep} text="Continue" className={`primary !w-[80vw] md:w-auto px-8 lg:px-12 py-3 lg:py-4 text-base lg:text-lg ${selectedItems.length === 0 ? "opacity-60 pointer-events-none" : ""}`} disabled={selectedItems.length === 0} />
+						</div>
 					</div>
 				)}
 
@@ -603,6 +742,8 @@ const CourierServiceForm: React.FC = () => {
 						pickupFloor={watch("pickupFloor")}
 						deliveryLocation={watch("deliveryLocation")}
 						deliveryFloor={watch("deliveryFloor")}
+						pickupLiftAvailable={watch("pickupLiftAvailable")}
+						deliveryLiftAvailable={watch("deliveryLiftAvailable")}
 						onPickupLocationChange={(value) => {
 							setValue("pickupLocation", value);
 							setPickupAddress(value);
@@ -610,6 +751,10 @@ const CourierServiceForm: React.FC = () => {
 						onPickupFloorChange={(value) => {
 							setValue("pickupFloor", value);
 							setPickupFloor(value);
+							// Reset lift availability when floor changes to Ground
+							if (value === "Ground") {
+								setValue("pickupLiftAvailable", false);
+							}
 						}}
 						onDeliveryLocationChange={(value) => {
 							setValue("deliveryLocation", value);
@@ -618,6 +763,16 @@ const CourierServiceForm: React.FC = () => {
 						onDeliveryFloorChange={(value) => {
 							setValue("deliveryFloor", value);
 							setDropoffFloor(value);
+							// Reset lift availability when floor changes to Ground
+							if (value === "Ground") {
+								setValue("deliveryLiftAvailable", false);
+							}
+						}}
+						onPickupLiftAvailableChange={(value) => {
+							setValue("pickupLiftAvailable", value);
+						}}
+						onDeliveryLiftAvailableChange={(value) => {
+							setValue("deliveryLiftAvailable", value);
 						}}
 						onPrevious={prevStep}
 						onNext={nextStep}
@@ -646,7 +801,7 @@ const CourierServiceForm: React.FC = () => {
 									<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 										<div>
 											<label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-											<Controller name="name" control={control} rules={{ required: "Name is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="text" placeholder="Your full name" />} />
+											<Controller name="name" control={control} rules={{ required: "Name is required" }} render={({ field }) => <input {...field} className="w-full px-4 text-gray-800 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="text" placeholder="Your full name" />} />
 											{errors.name && <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>}
 										</div>
 
@@ -662,20 +817,23 @@ const CourierServiceForm: React.FC = () => {
 														message: "Invalid email address",
 													},
 												}}
-												render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="email" placeholder="your.email@example.com" />}
+												render={({ field }) => <input {...field} className="w-full px-4 text-gray-800 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="email" placeholder="your.email@example.com" />}
 											/>
 											{errors.email && <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>}
 										</div>
 
 										<div>
 											<label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-											<Controller name="phone" control={control} rules={{ required: "Phone number is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="tel" placeholder="+44 7XXX XXXXXX" />} />
+											<Controller name="phone" control={control} rules={{ required: "Phone number is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 text-gray-800 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="tel" placeholder="+44 7XXX XXXXXX" />} />
 											{errors.phone && <p className="mt-1 text-sm text-red-600">{errors.phone.message}</p>}
 										</div>
 
 										<div>
-											<label className="block text-sm font-medium text-gray-700 mb-2">Preferred Moving Date</label>
-											<Controller name="movingDate" control={control} rules={{ required: "Moving date is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="date" />} />
+											<label className="block text-sm font-medium text-gray-700 mb-2">
+												Preferred Moving Date
+												<span className="ml-2 text-xs font-normal text-gray-500">(3-5 days collection to delivery)</span>
+											</label>
+											<Controller name="movingDate" control={control} rules={{ required: "Moving date is required" }} render={({ field }) => <input {...field} className="w-full text-gray-800 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="date" />} />
 											{errors.movingDate && <p className="mt-1 text-sm text-red-600">{errors.movingDate.message}</p>}
 										</div>
 
@@ -685,7 +843,7 @@ const CourierServiceForm: React.FC = () => {
 												name="movingTime"
 												control={control}
 												render={({ field }) => (
-													<select className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" {...field}>
+													<select className="w-full text-gray-800 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" {...field}>
 														<option value="">Select time</option>
 														<option value="morning">Morning (8AM - 12PM)</option>
 														<option value="afternoon">Afternoon (12PM - 5PM)</option>
@@ -696,9 +854,102 @@ const CourierServiceForm: React.FC = () => {
 											/>
 										</div>
 
+										{/* Parking Options */}
+										<div className="md:col-span-1">
+											<label className="block text-sm font-medium text-gray-700 mb-2">
+												Parking Distance from Entrance
+												<span className="ml-2 text-xs font-normal text-green-600">(First 20m free)</span>
+											</label>
+											<Controller
+												name="parkingDistance"
+												control={control}
+												render={({ field }) => {
+													const chargeableDistance = Math.max(0, field.value - 20);
+													const percentageCharge = (chargeableDistance / 10) * 10;
+													const isFree = field.value <= 20;
+
+													return (
+														<div className="relative p-2 bg-gradient-to-br from-gray-50 to-blue-50 rounded-lg border-2 border-gray-200">
+															<div className="flex items-center justify-between mb-2">
+																<div className="flex items-center gap-2">
+																	<span className="text-sm font-bold text-gray-800">{field.value}m</span>
+																	{isFree && (
+																		<div className="flex w-full justify-center">
+																			<div className="px-1 py-0.3 bg-green-100 text-green-700 rounded-full text-xs font-semibold  flex items-center gap-1">
+																				<svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+																					<path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+																				</svg>
+																				Free
+																			</div>
+																		</div>
+																	)}
+																</div>
+																{!isFree && <span className="text-xs text-gray-600">+{chargeableDistance}m charged</span>}
+															</div>
+
+															<div className="relative">
+																<input
+																	type="range"
+																	min="0"
+																	max="200"
+																	step="10"
+																	value={field.value}
+																	onChange={(e) => {
+																		const value = parseInt(e.target.value);
+																		field.onChange(value);
+																		setValue("parkingAvailable", value <= 20);
+																	}}
+																	className="w-full h-1.5 rounded-lg appearance-none cursor-pointer parking-slider"
+																	style={{
+																		background: `linear-gradient(to right, 
+																			#10b981 0%, 
+																			#10b981 ${(30 / 200) * 100}%, 
+																			#fbbf24 ${(30 / 200) * 100}%, 
+																			#fbbf24 ${(100 / 200) * 100}%, 
+																			#fbbf24 100%)`,
+																	}}
+																/>
+																<style jsx>{`
+																	.parking-slider::-webkit-slider-thumb {
+																		appearance: none;
+																		width: 20px;
+																		height: 20px;
+																		border-radius: 50%;
+																		background: #1e40af;
+																		cursor: pointer;
+																		border: 3px solid white;
+																		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+																		transition: transform 0.15s ease;
+																	}
+																	.parking-slider::-webkit-slider-thumb:hover {
+																		transform: scale(1.15);
+																		box-shadow: 0 3px 12px rgba(30, 64, 175, 0.4);
+																	}
+																	.parking-slider::-moz-range-thumb {
+																		width: 20px;
+																		height: 20px;
+																		border-radius: 50%;
+																		background: #1e40af;
+																		cursor: pointer;
+																		border: 3px solid white;
+																		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+																		transition: transform 0.15s ease;
+																	}
+																	.parking-slider::-moz-range-thumb:hover {
+																		transform: scale(1.15);
+																		box-shadow: 0 3px 12px rgba(30, 64, 175, 0.4);
+																	}
+																`}</style>
+															</div>
+														</div>
+													);
+												}}
+											/>
+										</div>
+
 										<div className="md:col-span-2">
 											<label className="block text-sm font-medium text-gray-700 mb-2">Special Instructions</label>
-											<Controller name="specialInstructions" control={control} render={({ field }) => <textarea {...field} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200 resize-none" rows={4} placeholder="Any special instructions for pickup or delivery..." />} />
+											<Controller name="specialInstructions" control={control} render={({ field }) => <textarea {...field} className="w-full px-4 py-3 text-gray-800 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200 resize-none" rows={4} placeholder="Any special instructions for pickup or delivery..." />} />
 										</div>
 									</div>
 								</div>
@@ -723,8 +974,7 @@ const CourierServiceForm: React.FC = () => {
 
 									<div className="selected-items-list max-h-96 overflow-y-auto">
 										{selectedItems.map((selectedItem, index) => {
-											const itemPrice = getItemPrice(selectedItem.item);
-											const itemTotal = itemPrice * selectedItem.quantity;
+											const itemTotal = calculateItemTotal(selectedItem);
 											return (
 												<div key={index} className="selected-item">
 													<div className="flex items-start justify-between mb-1">
@@ -732,9 +982,7 @@ const CourierServiceForm: React.FC = () => {
 														<span className="text-sm font-semibold text-gray-700">£{itemTotal.toFixed(2)}</span>
 													</div>
 													<div className="flex items-center justify-between">
-														<span className="text-xs text-gray-500">
-															{selectedItem.quantity} × £{itemPrice.toFixed(2)}
-														</span>
+														<span className="text-xs text-gray-500">Qty: {selectedItem.quantity}</span>
 													</div>
 												</div>
 											);
@@ -742,6 +990,21 @@ const CourierServiceForm: React.FC = () => {
 									</div>
 
 									<div className="sidebar-footer">
+										{/* Items Subtotal */}
+										<div className="mb-2 pb-2 border-b border-gray-200">
+											<div className="flex justify-between text-xs text-gray-600">
+												<span className="font-medium">Items Subtotal</span>
+												<span className="font-medium">
+													£
+													{selectedItems
+														.reduce((total, item) => {
+															return total + calculateItemTotal(item);
+														}, 0)
+														.toFixed(2)}
+												</span>
+											</div>
+										</div>
+
 										{/* Distance charge if available */}
 										{locationState.routeDistance && locationState.routeDistance > 0 && (
 											<div className="mb-2 pb-2 border-b border-gray-200">
@@ -751,39 +1014,113 @@ const CourierServiceForm: React.FC = () => {
 												</div>
 											</div>
 										)}
+										{/* Floor charges if applicable */}
+										{(() => {
+											const baseSubtotal = selectedItems.reduce((total, item) => {
+												return total + calculateItemTotal(item);
+											}, 0);
+											const pickupFloor = watch("pickupFloor") || "Ground";
+											const deliveryFloor = watch("deliveryFloor") || "Ground";
+											const pickupLiftAvailable = watch("pickupLiftAvailable") || false;
+											const deliveryLiftAvailable = watch("deliveryLiftAvailable") || false;
+											const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+											const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
+											const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
+											const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+
+											return (
+												(pickupFloorCharge > 0 || deliveryFloorCharge > 0) && (
+													<div className="mb-2 pb-2 border-b border-gray-200">
+														{pickupFloorCharge > 0 && (
+															<div className="flex justify-between text-xs text-gray-600 mb-1">
+																<span>
+																	Pickup Floor ({pickupFloor}
+																	{pickupLiftAvailable ? " - with lift" : ""})
+																</span>
+																<span>£{pickupFloorCharge.toFixed(2)}</span>
+															</div>
+														)}
+														{deliveryFloorCharge > 0 && (
+															<div className="flex justify-between text-xs text-gray-600 mb-1">
+																<span>
+																	Delivery Floor ({deliveryFloor}
+																	{deliveryLiftAvailable ? " - with lift" : ""})
+																</span>
+																<span>£{deliveryFloorCharge.toFixed(2)}</span>
+															</div>
+														)}
+													</div>
+												)
+											);
+										})()}
+										{/* Parking charge if applicable */}
+										{(() => {
+											const parkingCharge = calculateParkingCharge();
+											const parkingAvailable = watch("parkingAvailable");
+											const parkingDistance = watch("parkingDistance");
+											const chargeableDistance = Math.max(0, parkingDistance - 20);
+											const percentageCharge = (chargeableDistance / 10) * 10;
+
+											return (
+												parkingCharge > 0 &&
+												!parkingAvailable && (
+													<div className="mb-2 pb-2 border-b border-gray-200">
+														<div className="flex justify-between text-xs text-gray-600 mb-1">
+															<span className="flex items-center gap-1">Parking Distance Charge</span>
+															<span>£{parkingCharge.toFixed(2)}</span>
+														</div>
+													</div>
+												)
+											);
+										})()}
+										{/* Date-based surcharge if applicable */}
+										{(() => {
+											const dateSurcharge = calculateDateSurcharge();
+
+											return (
+												dateSurcharge.charge > 0 && (
+													<div className="mb-2 pb-2 border-b border-gray-200">
+														<div className="flex justify-between text-xs text-gray-600 mb-1">
+															<span className="flex items-center gap-1">{dateSurcharge.label}</span>
+															<span>£{dateSurcharge.charge.toFixed(2)}</span>
+														</div>
+													</div>
+												)
+											);
+										})()}
 										<div className="subtotal-row">
-											<span className="subtotal-label">Subtotal (ex VAT)</span>
+											<span className="subtotal-label">Total </span>
 											<span className="subtotal-amount">£{calculateSubtotal().toFixed(2)}</span>
 										</div>
-										<p className="text-xs text-gray-500 mt-2 text-center">Final price includes items, distance, and floor charges</p>
+										<p className="text-xs text-gray-500 mt-2 text-center">Final price includes all applicable charges</p>
 									</div>
 								</div>
 							</aside>
 						</div>
 
-						<div className="flex flex-col sm:flex-row gap-4 sm:justify-between mt-6 lg:mt-8">
-							<MainBtn onClick={prevStep} text="Previous" className="bg-gray-500 hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" disabled={isSubmitting} />
-							<MainBtn type="submit" text={isSubmitting ? "Submitting..." : "Get Quote"} className={`bg-blue-500 hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2 ${isSubmitting ? "opacity-60 cursor-not-allowed" : ""}`} disabled={isSubmitting} />
+						<div className="flex flex-col sm:flex-row gap-4 w-full sm:justify-between mt-6 lg:mt-8">
+							<MainBtn onClick={prevStep} text="Previous" className="bg-gray-500 !w-full sm:!w-auto hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" disabled={isSubmitting} />
+							<MainBtn type="submit" text={isSubmitting ? "Submitting..." : "Get Quote"} className={`bg-blue-500 !w-full sm:!w-auto !rounded-lg hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 font-semibold text-base lg:text-lg order-1 sm:order-2 ${isSubmitting ? "opacity-60 cursor-not-allowed" : ""}`} disabled={isSubmitting} />
 						</div>
 					</div>
 				)}
 
 				{/* Progress Indicator */}
 				<div className="mt-8">
-					<div className="flex items-center justify-center space-x-8">
+					<div className="flex items-center justify-center space-x-3 sm:space-x-6 lg:space-x-8">
 						<div className={`flex items-center ${currentStep >= 1 ? "text-blue-500" : "text-gray-400"}`}>
-							<div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold ${currentStep > 1 ? "bg-blue-500 text-white" : currentStep === 1 ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-500"}`}>1</div>
-							<span className="ml-2 font-medium">Items</span>
+							<div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-semibold text-sm sm:text-base ${currentStep > 1 ? "bg-blue-500 text-white" : currentStep === 1 ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-500"}`}>1</div>
+							<span className="ml-2 font-medium text-xs sm:text-sm lg:text-base hidden sm:inline">Items</span>
 						</div>
-						<div className={`w-16 h-0.5 ${currentStep > 1 ? "bg-blue-500" : "bg-gray-200"}`} />
+						<div className={`w-8 sm:w-12 lg:w-16 h-0.5 ${currentStep > 1 ? "bg-blue-500" : "bg-gray-200"}`} />
 						<div className={`flex items-center ${currentStep >= 2 ? "text-blue-500" : "text-gray-400"}`}>
-							<div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold ${currentStep > 2 ? "bg-blue-500 text-white" : currentStep === 2 ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-500"}`}>2</div>
-							<span className="ml-2 font-medium">Locations</span>
+							<div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-semibold text-sm sm:text-base ${currentStep > 2 ? "bg-blue-500 text-white" : currentStep === 2 ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-500"}`}>2</div>
+							<span className="ml-2 font-medium text-xs sm:text-sm lg:text-base hidden sm:inline">Locations</span>
 						</div>
-						<div className={`w-16 h-0.5 ${currentStep > 2 ? "bg-blue-500" : "bg-gray-200"}`} />
+						<div className={`w-8 sm:w-12 lg:w-16 h-0.5 ${currentStep > 2 ? "bg-blue-500" : "bg-gray-200"}`} />
 						<div className={`flex items-center ${currentStep >= 3 ? "text-blue-500" : "text-gray-400"}`}>
-							<div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold ${currentStep === 3 ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-500"}`}>3</div>
-							<span className="ml-2 font-medium">Details</span>
+							<div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-semibold text-sm sm:text-base ${currentStep === 3 ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-500"}`}>3</div>
+							<span className="ml-2 font-medium text-xs sm:text-sm lg:text-base hidden sm:inline">Details</span>
 						</div>
 					</div>
 				</div>

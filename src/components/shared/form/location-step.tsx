@@ -13,12 +13,16 @@ interface LocationStepProps {
 	pickupFloor: string;
 	deliveryLocation: string;
 	deliveryFloor: string;
+	pickupLiftAvailable?: boolean;
+	deliveryLiftAvailable?: boolean;
 
 	// Change handlers
 	onPickupLocationChange: (value: string) => void;
 	onPickupFloorChange: (value: string) => void;
 	onDeliveryLocationChange: (value: string) => void;
 	onDeliveryFloorChange: (value: string) => void;
+	onPickupLiftAvailableChange?: (value: boolean) => void;
+	onDeliveryLiftAvailableChange?: (value: boolean) => void;
 
 	// Navigation
 	onPrevious: () => void;
@@ -39,9 +43,9 @@ interface LocationStepProps {
 	className?: string;
 }
 
-const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor, deliveryLocation, deliveryFloor, onPickupLocationChange, onPickupFloorChange, onDeliveryLocationChange, onDeliveryFloorChange, onPrevious, onNext, title = "Where are you moving from and to?", description = "Enter your pickup and delivery locations", showPrefilledMessage = true, errors, previousButtonText = "Previous", nextButtonText = "Next Step", className = "" }) => {
+const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor, deliveryLocation, deliveryFloor, pickupLiftAvailable = false, deliveryLiftAvailable = false, onPickupLocationChange, onPickupFloorChange, onDeliveryLocationChange, onDeliveryFloorChange, onPickupLiftAvailableChange, onDeliveryLiftAvailableChange, onPrevious, onNext, title = "Where are you moving from and to?", description = "Enter your pickup and delivery locations", showPrefilledMessage = true, errors, previousButtonText = "Previous", nextButtonText = "Next Step", className = "" }) => {
 	const { locationState } = useLocationContext();
-
+	console.log(pickupFloor, deliveryFloor);
 	return (
 		<div className={`space-y-6 lg:space-y-8 ${className}`}>
 			<div className="text-center lg:text-left">
@@ -74,6 +78,14 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 								{errors?.pickupFloor && <p className="mt-1 text-sm text-red-600">{errors.pickupFloor}</p>}
 							</div>
 						</div>
+						{pickupFloor !== "Ground floor" && pickupFloor !== "Ground" && (
+							<div className="mt-4 pt-4 border-t border-gray-200">
+								<label className="flex items-center gap-3 cursor-pointer group">
+									<input type="checkbox" checked={pickupLiftAvailable} onChange={(e) => onPickupLiftAvailableChange?.(e.target.checked)} className="w-5 h-5 text-blue-500 border-2 border-gray-300 rounded cursor-pointer transition-all duration-200" />
+									<span className="text-sm font-medium text-gray-700 group-hover:text-blue-600 transition-colors">Lift available?</span>
+								</label>
+							</div>
+						)}
 					</div>
 
 					{/* Delivery Details */}
@@ -96,6 +108,14 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 								{errors?.deliveryFloor && <p className="mt-1 text-sm text-red-600">{errors.deliveryFloor}</p>}
 							</div>
 						</div>
+						{deliveryFloor !== "Ground floor" && deliveryFloor !== "Ground" && (
+							<div className="mt-4 pt-4 border-t border-gray-200 ">
+								<label className="flex items-center gap-3 cursor-pointer group">
+									<input type="checkbox" checked={deliveryLiftAvailable} onChange={(e) => onDeliveryLiftAvailableChange?.(e.target.checked)} className="w-5 h-5 text-blue-500 border-2 border-gray-300 rounded cursor-pointer transition-all duration-200" />
+									<span className="text-sm font-medium text-gray-700 group-hover:text-blue-600 transition-colors">Lift available?</span>
+								</label>
+							</div>
+						)}
 					</div>
 				</div>
 
@@ -108,9 +128,9 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 				</div>
 			</div>
 
-			<div className="flex flex-col sm:flex-row gap-4 sm:justify-between mt-6 lg:mt-8">
-				<MainBtn onClick={onPrevious} text={previousButtonText} className="bg-gray-500 hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" />
-				<MainBtn onClick={onNext} text={nextButtonText} className="bg-blue-500 hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2" />
+			<div className="flex flex-col sm:flex-row gap-4 w-full sm:justify-between mt-6 lg:mt-8">
+				<MainBtn onClick={onPrevious} text={previousButtonText} className="bg-gray-500 !w-full sm:!w-auto hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" />
+				<MainBtn onClick={onNext} text={nextButtonText} className="bg-blue-500 !w-full sm:!w-auto hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-1 sm:order-2" />
 			</div>
 		</div>
 	);

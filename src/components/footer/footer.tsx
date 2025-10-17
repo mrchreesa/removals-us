@@ -41,7 +41,7 @@ function Footer({}) {
 											<li>
 												{FooterCompanyData &&
 													FooterCompanyData.map((item, i) => (
-														<Link href={item.href} key={i}>
+														<Link href={item.href} className="py-2" key={i}>
 															{item.text}
 														</Link>
 													))}
@@ -54,7 +54,7 @@ function Footer({}) {
 											<li>
 												{FooterServiceData &&
 													FooterServiceData.map((item, i) => (
-														<Link href={item.href} key={i}>
+														<Link href={item.href} className="py-2" key={i}>
 															{item.text}
 														</Link>
 													))}
@@ -68,8 +68,8 @@ function Footer({}) {
 								<div className="subscribe-form">
 									<h6>Newsletter</h6>
 									<form action="/">
-										<input type="email" placeholder="Your email" />
-										<button type="submit">
+										<input className="p-2.5" type="email" placeholder="Your email" />
+										<button disabled={true} type="submit">
 											<i className="las la-envelope"></i>
 										</button>
 									</form>
