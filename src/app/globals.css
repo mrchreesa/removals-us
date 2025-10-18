@@ -2362,9 +2362,6 @@ ul.feature-list li i {
 
 /* Feature */
 .feature-area {
-	background-image: url(/img/feature-bg.jpg);
-	background-size: cover;
-	background-position: center center;
 	width: 100%;
 	position: relative;
 	z-index: 1;

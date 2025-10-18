@@ -155,12 +155,40 @@ function HomeRemovals() {
 			});
 
 			if (result.success) {
-				setSubmitStatus({
-					type: "success",
-					message: "Booking submitted successfully! We'll contact you shortly.",
-				});
-				console.log("Booking created:", result.data);
-				// Optionally reset form or redirect
+				// Create Stripe Checkout session and redirect
+				const totalIncVat = Math.round(subtotalExVat * 1.2);
+				try {
+					const checkoutRes = await fetch("/api/checkout", {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({
+							lineItems: [
+								{
+									name: `Home Removals (${Math.max(2, Math.floor(hours || 2))}h, ${men} ${men === 1 ? "man" : "men"})`,
+									amount: totalIncVat * 100, // pence
+									quantity: 1,
+								},
+							],
+							metadata: {
+								service: "home-removals",
+								bookingId: String((result as any).data?.id || ""),
+							},
+							customer_email: email,
+						}),
+					});
+					const checkoutJson = await checkoutRes.json();
+					if (checkoutRes.ok && checkoutJson?.url) {
+						window.location.href = checkoutJson.url as string;
+						return;
+					} else {
+						throw new Error(checkoutJson?.error || "Failed to start checkout");
+					}
+				} catch (checkoutErr: any) {
+					setSubmitStatus({
+						type: "error",
+						message: checkoutErr?.message || "Failed to start checkout. Please try again.",
+					});
+				}
 			} else {
 				setSubmitStatus({
 					type: "error",
@@ -566,7 +594,7 @@ function HomeRemovals() {
 
 						<div className="flex flex-col sm:flex-row gap-4 w-full sm:justify-between mt-6 lg:mt-8">
 							<MainBtn onClick={() => setCurrentStep(2)} text="Previous" className="bg-gray-500 !w-full sm:!w-auto hover:bg-gray-600 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-lg font-semibold text-base lg:text-lg order-2 sm:order-1" disabled={isSubmitting} />
-							<MainBtn type="submit" text={isSubmitting ? "Submitting..." : "Get Quote"} className={`bg-blue-500 !w-full sm:!w-auto !rounded-lg hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 font-semibold text-base lg:text-lg order-1 sm:order-2 ${isSubmitting ? "opacity-60 cursor-not-allowed" : ""}`} disabled={isSubmitting} />
+							<MainBtn type="submit" text={isSubmitting ? "Submitting..." : "Book"} className={`bg-blue-500 !w-full sm:!w-auto !rounded-lg hover:bg-blue-600 text-white px-6 lg:px-8 py-3 lg:py-4 font-semibold text-base lg:text-lg order-1 sm:order-2 ${isSubmitting ? "opacity-60 cursor-not-allowed" : ""}`} disabled={isSubmitting} />
 						</div>
 					</form>
 				</div>

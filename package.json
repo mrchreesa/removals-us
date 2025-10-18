@@ -21,6 +21,7 @@
     "react-player": "^2.16.0",
     "react-select": "^5.10.0",
     "reactjs-popup": "^2.0.6",
+    "stripe": "^19.1.0",
     "swiper": "^11.2.2",
     "tailwindcss": "^4.1.12"
   },
