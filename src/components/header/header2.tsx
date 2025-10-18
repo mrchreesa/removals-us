@@ -17,7 +17,7 @@ export default function Header2({}: props) {
 							<div className="header-inner-box">
 								<HeaderLogo src="/img/logo.png" />
 								{/* Mobile Call Button - visible only on mobile */}
-								<a href="tel:02080905669" className="md:!hidden !flex items-center justify-center text-primary hover:text-primary/80 transition-colors" style={{ cursor: "pointer" }} aria-label="Call us">
+								<a href="tel:02080905669" className="md:!hidden !flex items-center justify-center !text-gray-300 transition-colors" style={{ cursor: "pointer" }} aria-label="Call us">
 									<span className="text-md mr-1">Call Us</span>
 									<i className="las la-phone text-2xl" />
 								</a>
