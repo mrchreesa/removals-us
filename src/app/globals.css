@@ -1825,14 +1825,14 @@ li.nav-item a.nav-link i {
 @media only screen and (min-width: 768px) and (max-width: 991px) {
 	.hero-area-content {
 		text-align: center;
-		margin-top: 150px;
+		margin-top: 100px;
 		padding: 40px;
 	}
 }
 @media (max-width: 767px) {
 	.hero-area-content {
 		text-align: center;
-		margin-top: 100px;
+		margin-top: -50px;
 		padding: 20px;
 	}
 }
