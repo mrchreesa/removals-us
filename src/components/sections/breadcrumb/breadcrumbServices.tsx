@@ -11,7 +11,7 @@ interface BreadcrumbProps {
 function BreadcrumbServices({ title, desc, href, btnText, bgClass }: BreadcrumbProps) {
 	return (
 		<div>
-			<div className={`breadcrumb-area ${bgClass} !h-[35vh] !bg-center`}>
+			<div className={`breadcrumb-area ${bgClass} !h-[45vh] md:!h-[35vh] !bg-center`}>
 				<div className="overlay"></div>
 
 				<div className="w-full flex justify-center items-end h-full">

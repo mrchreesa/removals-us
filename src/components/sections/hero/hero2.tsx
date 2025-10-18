@@ -29,7 +29,7 @@ function Hero2({}) {
 		>
 			{HeroData.map((slide, i) => (
 				<SwiperSlide key={i}>
-					<Hero2Slide slide={slide} />
+					<Hero2Slide slide={slide} slideIndex={i} />
 				</SwiperSlide>
 			))}
 			<div className="banner-prev ">

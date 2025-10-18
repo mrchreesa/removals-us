@@ -20,7 +20,7 @@ export default function Header2({}: props) {
 								{/* <HeaderSearch /> */}
 								<div className="contact-info">
 									<i className="las la-phone" /> Call Us: <br />
-									<span>+80 125 880 266</span>
+									<span>020 8090 5669</span>
 								</div>
 							</div>
 						</div>

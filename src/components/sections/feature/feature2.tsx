@@ -48,7 +48,7 @@ function Feature2({}) {
 				<div className="feature-wrap">
 					<div className="row gx-0">
 						{/* Address Lookup Section */}
-						<div className="row mt-8">
+						<div className="md:row mt-20 md:mt-8">
 							<div className="col-12">
 								<div className="bg-gray-50 p-8 rounded-2xl shadow-lg">
 									<h3 className="text-2xl font-bold text-center pb-4 text-gray-800">Get Your Quote</h3>
@@ -92,7 +92,7 @@ function Feature2({}) {
 
 									{/* Continue Button */}
 									<div className="flex justify-center">
-										<MainBtn onClick={handleContinue} text="CONTINUE" className={`px-8 py-3 text-lg font-semibold rounded-full transition-all transform hover:scale-105 ${pickupAddress.trim() && dropoffAddress.trim() ? "bg-blue-600 hover:bg-blue-700 text-white shadow-lg" : "bg-gray-300 text-gray-500 cursor-not-allowed"}`} />
+										<MainBtn onClick={handleContinue} text="CONTINUE" className={`px-8 py-3 text-lg mt-3 font-semibold rounded-full transition-all transform hover:scale-105 ${pickupAddress.trim() && dropoffAddress.trim() ? "bg-blue-600 hover:bg-blue-700 text-white shadow-lg" : "bg-gray-300 text-gray-500 cursor-not-allowed"}`} />
 									</div>
 								</div>
 							</div>

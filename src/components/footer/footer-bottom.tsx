@@ -12,7 +12,7 @@ function FooterBottom({}) {
 					</div>
 					<div className="col-xl-6 col-lg-5 col-12">
 						<p className="privacy">
-							<Link href="#">Terms &amp; Conditions</Link> <Link href="#">Privacy Policy</Link> <Link href="#">Delivery Tips</Link>{" "}
+							<Link href="/terms-and-conditions">Terms &amp; Conditions</Link>
 						</p>
 					</div>
 					<div className="col-xl-3 col-lg-3 col-12 text-end">

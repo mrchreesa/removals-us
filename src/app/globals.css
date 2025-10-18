@@ -1725,7 +1725,15 @@ li.nav-item a.nav-link i {
 @media (max-width: 767px) {
 	.single-slide-item {
 		height: 600px;
-		background-position: left;
+		background-size: cover;
+		background-position: center center;
+		background-repeat: no-repeat;
+	}
+
+	/* Zoom in the first slide more to prevent black space at top */
+	.single-slide-item.slide-0 {
+		background-size: auto 135%;
+		background-position: center center;
 	}
 }
 .single-slide-item h1 {
@@ -1782,7 +1790,7 @@ li.nav-item a.nav-link i {
 }
 
 .hero-area-bg-5 {
-	background-image: url(/img/slider/slide-5.jpg);
+	/* background-image: url(/img/slider/slide-5.jpg); */
 	height: 700px;
 }
 @media (max-width: 767px) {
@@ -1792,7 +1800,7 @@ li.nav-item a.nav-link i {
 }
 
 .hero-area-bg-6 {
-	background-image: url(/img/slider/slide-6.jpg);
+	/* background-image: url(/img/slider/slide-6.jpg); */
 	height: 700px;
 }
 @media (max-width: 767px) {
@@ -2483,7 +2491,7 @@ ul.feature-list li i {
 }
 @media (max-width: 767px) {
 	.feature-area.feat-2 {
-		height: 900px;
+		height: 400px;
 	}
 }
 @media only screen and (min-width: 576px) and (max-width: 767px) {

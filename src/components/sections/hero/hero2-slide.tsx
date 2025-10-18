@@ -9,11 +9,12 @@ interface Hero2SlideProps {
 		infoTitle: string;
 		infoDesc: string;
 	};
+	slideIndex: number;
 }
 
-const Hero2Slide = ({ slide }: Hero2SlideProps) => {
+const Hero2Slide = ({ slide, slideIndex }: Hero2SlideProps) => {
 	return (
-		<div className={`single-slide-item`} style={{ backgroundImage: `url(${slide.background})` }}>
+		<div className={`single-slide-item slide-${slideIndex}`} style={{ backgroundImage: `url(${slide.background})` }}>
 			<div className="overlay"></div>
 			<div className="container">
 				<div className="row align-items-center">
