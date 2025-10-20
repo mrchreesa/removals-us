@@ -57,9 +57,9 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 			{/* Layout: Left address forms, Right map */}
 			<div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
 				{/* Address Forms */}
-				<div className="space-y-4 lg:space-y-6 md:col-span-2">
+				<div className="space-y-4 lg:space-y-6  md:col-span-2">
 					{/* Pickup Details */}
-					<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50 hover:shadow-xl hover:shadow-gray-300/30 transition-all duration-300">
+					<div className="bg-white border-2 border-gray-200 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50 hover:shadow-xl hover:shadow-gray-300/30 transition-all duration-300">
 						<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Pickup Details</h4>
 						<div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-gray-900">
 							<div className="md:col-span-3">
@@ -67,8 +67,8 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 								<AddressInput value={pickupLocation} onChange={onPickupLocationChange} placeholder="Birnam Rd, Finsbury Park, London" error={errors?.pickupLocation} />
 							</div>
 							<div>
-								<label className="block text-sm font-medium text-gray-700 mb-2">Floor</label>
-								<select className="w-full px-3 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" value={pickupFloor} onChange={(e) => onPickupFloorChange(e.target.value)}>
+								<label className="block text-sm  font-medium text-gray-700 mb-2">Floor</label>
+								<select className="w-full px-3 py-3 border-2 !bg-white border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" value={pickupFloor} onChange={(e) => onPickupFloorChange(e.target.value)}>
 									{FloorOptions.map((floor, index) => (
 										<option key={index} value={floor}>
 											{floor}
@@ -89,16 +89,16 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 					</div>
 
 					{/* Delivery Details */}
-					<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50 hover:shadow-xl hover:shadow-gray-300/30 transition-all duration-300">
+					<div className="bg-white border-2 border-gray-200 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50 hover:shadow-xl hover:shadow-gray-300/30 transition-all duration-300">
 						<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Delivery Details</h4>
-						<div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-gray-900">
+						<div className="grid grid-cols-1 sm:grid-cols-4 gap-4 bg- text-gray-900">
 							<div className="md:col-span-3">
 								<label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
 								<AddressInput value={deliveryLocation} onChange={onDeliveryLocationChange} placeholder="Collings Cl, London N22 8RL, UK" error={errors?.deliveryLocation} />
 							</div>
 							<div>
 								<label className="block text-sm font-medium text-gray-700 mb-2">Floor</label>
-								<select className="w-full px-3 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" value={deliveryFloor} onChange={(e) => onDeliveryFloorChange(e.target.value)}>
+								<select className="w-full px-3 py-3 border-2 border-gray-300 !bg-white rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" value={deliveryFloor} onChange={(e) => onDeliveryFloorChange(e.target.value)}>
 									{FloorOptions.map((floor, index) => (
 										<option key={index} value={floor}>
 											{floor}
@@ -121,7 +121,7 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 
 				{/* Route Map */}
 				<div className="xl:sticky xl:top-6">
-					<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50">
+					<div className="bg-white border-2 border-gray-200 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50">
 						<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Route Preview</h4>
 						<DynamicRouteMap pickupAddress={locationState.pickupAddress} dropoffAddress={locationState.dropoffAddress} className="h-64 sm:h-80 lg:h-96 rounded-lg overflow-hidden" />
 					</div>

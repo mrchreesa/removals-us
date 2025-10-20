@@ -32,6 +32,9 @@ export interface CourierBookingData {
 	datetime: string;
 	booking_status: "Pending" | "Confirmed" | "In Progress" | "Completed" | "Cancelled";
 	total_price?: number;
+	additional_help?: boolean;
+	parking_available?: boolean;
+	parking_distance?: number;
 }
 
 export interface RemovalBookingData {
@@ -97,7 +100,7 @@ class StrapiBookingService {
 	/**
 	 * Create a new booking for courier service
 	 */
-	async createCourierBooking(formData: { name: string; email: string; phone: string; pickupLocation: string; pickupFloor: string; deliveryLocation: string; deliveryFloor: string; pickupLiftAvailable?: boolean; deliveryLiftAvailable?: boolean; selectedItems: Array<{ category: string; item: string; quantity: number }>; movingDate: string; movingTime?: string; specialInstructions?: string; parkingAvailable?: boolean; parkingDistance?: number }): Promise<{ success: boolean; data?: any; error?: string }> {
+	async createCourierBooking(formData: { name: string; email: string; phone: string; pickupLocation: string; pickupFloor: string; deliveryLocation: string; deliveryFloor: string; pickupLiftAvailable?: boolean; deliveryLiftAvailable?: boolean; selectedItems: Array<{ category: string; item: string; quantity: number }>; movingDate: string; movingTime?: string; specialInstructions?: string; parkingAvailable?: boolean; parkingDistance?: number; additionalHelp?: boolean }): Promise<{ success: boolean; data?: any; error?: string }> {
 		try {
 			// Transform selected items to line items
 			const lineItems: LineItem[] = formData.selectedItems.map((item) => ({
@@ -122,6 +125,9 @@ class StrapiBookingService {
 				],
 				datetime,
 				booking_status: "Pending",
+				additional_help: formData.additionalHelp,
+				parking_available: formData.parkingAvailable,
+				parking_distance: formData.parkingDistance,
 			};
 
 			const response = await fetch(this.apiUrl, {

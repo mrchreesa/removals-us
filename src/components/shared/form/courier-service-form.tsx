@@ -53,6 +53,7 @@ type FormData = {
 	phone: string;
 	parkingAvailable: boolean;
 	parkingDistance: number;
+	additionalHelp: boolean;
 };
 
 interface PricingItem {
@@ -100,6 +101,7 @@ const CourierServiceForm: React.FC = () => {
 			phone: "",
 			parkingAvailable: true,
 			parkingDistance: 20,
+			additionalHelp: false,
 		},
 	});
 
@@ -143,24 +145,33 @@ const CourierServiceForm: React.FC = () => {
 		return pricingItem ? pricingItem["Price (ex VAT)"] : 0;
 	};
 
-	// Calculate total price for an item with quantity-based pricing
-	// After 4th item, additional items are half price (excluding boxes)
+	// Calculate total price for an item with distance-based discounting
+	// Under 30 miles: after 1st item, remaining are half price (excluding boxes). 30+ miles or unknown distance: no discount
 	const calculateItemTotal = (selectedItem: SelectedItem): number => {
 		const basePrice = getItemPrice(selectedItem.item);
 		const quantity = selectedItem.quantity;
 		const isBox = selectedItem.category.toLowerCase().includes("box") || selectedItem.item.toLowerCase().includes("box");
+		const distance = locationState.routeDistance;
+		const applyUnderThirtyDiscount = typeof distance === "number" && distance > 0 && distance < 30;
 
-		// If it's a box or quantity <= 4, use regular pricing
-		if (isBox || quantity <= 4) {
+		// Boxes are never discounted
+		if (isBox) {
 			return basePrice * quantity;
 		}
 
-		// For non-box items with quantity > 4: first 4 at full price, rest at half price
-		const firstFourTotal = basePrice * 4;
-		const remainingItems = quantity - 4;
-		const remainingTotal = (basePrice / 2) * remainingItems;
+		// Apply discount only if distance is known and under 30 miles
+		if (applyUnderThirtyDiscount) {
+			if (quantity <= 1) {
+				return basePrice * quantity;
+			}
+			const firstItemTotal = basePrice; // first item at full price
+			const remainingItems = quantity - 1;
+			const remainingTotal = (basePrice / 2) * remainingItems; // remaining at 50%
+			return firstItemTotal + remainingTotal;
+		}
 
-		return firstFourTotal + remainingTotal;
+		// 30+ miles or unknown distance: no discount
+		return basePrice * quantity;
 	};
 
 	// Get floor percentage based on floor value and lift availability
@@ -269,7 +280,7 @@ const CourierServiceForm: React.FC = () => {
 		if (selectedDate.getTime() === today.getTime()) {
 			return {
 				charge: subtotalBeforeDateSurcharge * 1.0, // 100% surcharge
-				percentage: 100,
+				percentage: 50,
 				label: "Same Day Booking",
 			};
 		}
@@ -278,12 +289,42 @@ const CourierServiceForm: React.FC = () => {
 		if (selectedDate.getTime() === tomorrow.getTime()) {
 			return {
 				charge: subtotalBeforeDateSurcharge * 0.5, // 50% surcharge
-				percentage: 50,
+				percentage: 25,
 				label: "Next Day Booking",
 			};
 		}
 
 		return { charge: 0, percentage: 0, label: "" };
+	};
+
+	// Calculate additional help charge (25% of subtotal before this charge)
+	const calculateAdditionalHelpCharge = (): number => {
+		const additionalHelp = watch("additionalHelp");
+
+		if (!additionalHelp) {
+			return 0;
+		}
+
+		// Calculate base subtotal (items + floor charges + distance + parking + date surcharge)
+		const baseSubtotal = selectedItems.reduce((total, item) => {
+			return total + calculateItemTotal(item);
+		}, 0);
+
+		const pickupFloor = watch("pickupFloor") || "Ground";
+		const deliveryFloor = watch("deliveryFloor") || "Ground";
+		const pickupLiftAvailable = watch("pickupLiftAvailable") || false;
+		const deliveryLiftAvailable = watch("deliveryLiftAvailable") || false;
+		const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
+		const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
+		const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+		const distanceCharge = calculateDistanceCharge();
+		const parkingCharge = calculateParkingCharge();
+		const dateSurcharge = calculateDateSurcharge();
+
+		const subtotalBeforeHelp = baseSubtotal + pickupFloorCharge + deliveryFloorCharge + distanceCharge + parkingCharge + dateSurcharge.charge;
+
+		return subtotalBeforeHelp * 0.25; // 25% charge
 	};
 
 	const calculateSubtotal = (): number => {
@@ -315,8 +356,11 @@ const CourierServiceForm: React.FC = () => {
 		// Calculate date-based surcharge
 		const dateSurcharge = calculateDateSurcharge();
 
-		// Return total with all charges including date surcharge
-		return baseSubtotal + pickupFloorCharge + deliveryFloorCharge + distanceCharge + parkingCharge + dateSurcharge.charge;
+		// Calculate additional help charge
+		const additionalHelpCharge = calculateAdditionalHelpCharge();
+
+		// Return total with all charges including additional help
+		return baseSubtotal + pickupFloorCharge + deliveryFloorCharge + distanceCharge + parkingCharge + dateSurcharge.charge + additionalHelpCharge;
 	};
 
 	// Search functionality
@@ -346,7 +390,7 @@ const CourierServiceForm: React.FC = () => {
 		});
 
 		setSearchResults(results);
-		setShowSearchResults(results.length > 0);
+		setShowSearchResults(true); // Always show dropdown for searches with 2+ characters
 	};
 
 	const addItem = (category: string, item: string) => {
@@ -441,6 +485,7 @@ const CourierServiceForm: React.FC = () => {
 				specialInstructions: data.specialInstructions,
 				parkingAvailable: data.parkingAvailable,
 				parkingDistance: data.parkingDistance,
+				additionalHelp: data.additionalHelp,
 			});
 
 			if (result.success) {
@@ -628,17 +673,7 @@ const CourierServiceForm: React.FC = () => {
 										<div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-gray-200 rounded-xl shadow-lg z-50">
 											<div className="p-4 text-center">
 												<p className="text-gray-500 mb-2">No items found for "{customItem}"</p>
-												<button
-													type="button"
-													className="font-medium"
-													style={{ color: "#0984e3" }}
-													onClick={() => {
-														addCustomItem();
-														setShowSearchResults(false);
-													}}
-												>
-													Add as custom item instead
-												</button>
+												<p className="text-gray-600 font-medium">Please give us a call for a quick estimation</p>
 											</div>
 										</div>
 									)}
@@ -738,18 +773,24 @@ const CourierServiceForm: React.FC = () => {
 											</div>
 
 											<div className="sidebar-footer">
-												<div className="subtotal-row">
-													<span className="subtotal-label">Items Total </span>
-													<span className="subtotal-amount">
-														£
-														{selectedItems
-															.reduce((total, item) => {
-																return total + calculateItemTotal(item);
-															}, 0)
-															.toFixed(2)}
-													</span>
-												</div>
-												<p className="!text-xs text-gray-500 mt-2 mb-0">Distance and floor charges will be calculated in the final step</p>
+												{(() => {
+													const distance = locationState.routeDistance || 0;
+													const discountApplied = distance > 0 && distance < 30;
+													return (
+														<div className="subtotal-row">
+															<span className="subtotal-label">Subtotal</span>
+															<span className="subtotal-amount">
+																£
+																{selectedItems
+																	.reduce((total, item) => {
+																		return total + calculateItemTotal(item);
+																	}, 0)
+																	.toFixed(2)}
+															</span>
+														</div>
+													);
+												})()}
+												<p className="!text-xs text-gray-500 mt-2 mb-0">{locationState.routeDistance && locationState.routeDistance > 0 ? `Distance: ${locationState.routeDistance} mi. Floor and mileage charges added in the final step.` : "Enter pickup and delivery addresses to determine any distance discounts. Floor and mileage charges are added in the final step."}</p>
 											</div>
 										</>
 									)}
@@ -975,6 +1016,35 @@ const CourierServiceForm: React.FC = () => {
 											/>
 										</div>
 
+										{/* Additional Help Option */}
+										<div className="md:col-span-1">
+											<label className="block text-sm font-medium text-gray-700 mb-2">Additional Help</label>
+											<Controller
+												name="additionalHelp"
+												control={control}
+												render={({ field }) => (
+													<div className="relative p-3 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border-1 border-gray-200 hover:border-blue-400 transition-all duration-200">
+														<label className="flex items-center cursor-pointer group">
+															<div className="relative">
+																<input type="checkbox" checked={field.value} onChange={(e) => field.onChange(e.target.checked)} className="sr-only" />
+																<div className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all duration-200 ${field.value ? "bg-blue-600 border-blue-600" : "bg-white border-gray-300 group-hover:border-blue-400"}`}>
+																	{field.value && (
+																		<svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+																			<path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+																		</svg>
+																	)}
+																</div>
+															</div>
+															<div className="mt-2">
+																<span className="text-sm font-semibold text-gray-900">Additional Helper (+1 man)</span>
+																<p className="!text-sm text-gray-600 mt-0.5 mb-0">Extra assistance for your move</p>
+															</div>
+														</label>
+													</div>
+												)}
+											/>
+										</div>
+
 										<div className="md:col-span-2">
 											<label className="block text-sm font-medium text-gray-700 mb-2">Special Instructions</label>
 											<Controller name="specialInstructions" control={control} render={({ field }) => <textarea {...field} className="w-full px-4 py-3 text-gray-800 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200 resize-none" rows={4} placeholder="Any special instructions for pickup or delivery..." />} />
@@ -1111,6 +1181,23 @@ const CourierServiceForm: React.FC = () => {
 														<div className="flex justify-between text-xs text-gray-600 mb-1">
 															<span className="flex items-center gap-1">{dateSurcharge.label}</span>
 															<span>£{dateSurcharge.charge.toFixed(2)}</span>
+														</div>
+													</div>
+												)
+											);
+										})()}
+										{/* Additional help charge if applicable */}
+										{(() => {
+											const additionalHelpCharge = calculateAdditionalHelpCharge();
+											const additionalHelp = watch("additionalHelp");
+
+											return (
+												additionalHelp &&
+												additionalHelpCharge > 0 && (
+													<div className="mb-2 pb-2 border-b border-gray-200">
+														<div className="flex justify-between text-xs text-gray-600 mb-1">
+															<span className="flex items-center gap-1">Additional Helper</span>
+															<span>£{additionalHelpCharge.toFixed(2)}</span>
 														</div>
 													</div>
 												)

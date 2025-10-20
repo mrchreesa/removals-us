@@ -39,7 +39,7 @@ interface AddressInputProps {
 	isLandingPage?: boolean; // To distinguish styling between landing page and form
 }
 
-const API_KEY = process.env.NEXT_PUBLIC_GETADDRESS_API_KEY;
+// No client-side API key; use server-side proxy routes instead
 
 const AddressInput: React.FC<AddressInputProps> = ({ value, onChange, placeholder, className = "", error, isLandingPage = false }) => {
 	const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
@@ -68,14 +68,9 @@ const AddressInput: React.FC<AddressInputProps> = ({ value, onChange, placeholde
 			return;
 		}
 
-		if (!API_KEY) {
-			console.error("API key not configured");
-			return;
-		}
-
 		setLoading(true);
 		try {
-			const response = await fetch(`https://api.getAddress.io/autocomplete/${encodeURIComponent(query)}?api-key=${API_KEY}&top=6`);
+			const response = await fetch(`/api/getaddress/autocomplete?query=${encodeURIComponent(query)}`);
 
 			if (response.ok) {
 				const data = await response.json();
@@ -99,14 +94,9 @@ const AddressInput: React.FC<AddressInputProps> = ({ value, onChange, placeholde
 	};
 
 	const getFullAddress = async (id: string) => {
-		if (!API_KEY) {
-			console.error("API key not configured");
-			return;
-		}
-
 		setLoading(true);
 		try {
-			const response = await fetch(`https://api.getAddress.io/get/${id}?api-key=${API_KEY}`);
+			const response = await fetch(`/api/getaddress/get?id=${encodeURIComponent(id)}`);
 
 			if (response.ok) {
 				const fullAddress: FullAddress = await response.json();
@@ -136,11 +126,11 @@ const AddressInput: React.FC<AddressInputProps> = ({ value, onChange, placeholde
 		searchAddresses(inputValue);
 	};
 
-	const baseInputClasses = isLandingPage ? `w-full px-6 py-4 text-gray-900 text-lg rounded-full border-2 focus:outline-none focus:ring-2 transition-all ${error ? "border-red-300 focus:border-red-500 focus:ring-red-200" : "border-gray-300 focus:border-blue-500 focus:ring-blue-200"}` : `w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200 ${error ? "border-red-300 focus:border-red-500" : ""}`;
+	const baseInputClasses = isLandingPage ? `w-full px-6 py-4  text-gray-900 text-lg rounded-full border-2 focus:outline-none focus:ring-2 transition-all ${error ? "border-red-300 focus:border-red-500 focus:ring-red-200" : "border-gray-300 focus:border-blue-500 focus:ring-blue-200"}` : `w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200 ${error ? "border-red-300 focus:border-red-500" : ""}`;
 
 	return (
 		<div className={`relative ${className}`} ref={inputRef}>
-			<div className="relative">
+			<div className="relative ">
 				<input
 					type="text"
 					value={value}
@@ -151,7 +141,7 @@ const AddressInput: React.FC<AddressInputProps> = ({ value, onChange, placeholde
 						}
 					}}
 					placeholder={placeholder}
-					className={baseInputClasses}
+					className={`${baseInputClasses} !bg-white`}
 				/>
 				{loading && (
 					<div className="absolute right-4 top-1/2 transform -translate-y-1/2">

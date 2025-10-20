@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
 interface LocationState {
 	pickupAddress: string;
@@ -8,6 +8,7 @@ interface LocationState {
 	pickupFloor?: string;
 	dropoffFloor?: string;
 	routeDistance?: number; // Distance in miles
+	routeDuration?: number; // Duration in minutes
 }
 
 interface LocationContextType {
@@ -43,6 +44,40 @@ export const LocationProvider: React.FC<LocationProviderProps> = ({ children }) 
 		dropoffFloor: "Ground floor",
 	});
 
+	// Local storage keys
+	const STORAGE_KEYS = {
+		pickup: "removals.pickupAddress",
+		dropoff: "removals.dropoffAddress",
+	};
+
+	// Load addresses from localStorage on mount
+	useEffect(() => {
+		try {
+			const storedPickup = localStorage.getItem(STORAGE_KEYS.pickup) || "";
+			const storedDropoff = localStorage.getItem(STORAGE_KEYS.dropoff) || "";
+			if (storedPickup || storedDropoff) {
+				setLocationState((prev) => ({
+					...prev,
+					pickupAddress: storedPickup || prev.pickupAddress,
+					dropoffAddress: storedDropoff || prev.dropoffAddress,
+				}));
+			}
+		} catch (e) {
+			// no-op if localStorage is unavailable
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	// Persist addresses to localStorage whenever they change
+	useEffect(() => {
+		try {
+			localStorage.setItem(STORAGE_KEYS.pickup, locationState.pickupAddress || "");
+			localStorage.setItem(STORAGE_KEYS.dropoff, locationState.dropoffAddress || "");
+		} catch (e) {
+			// no-op if localStorage is unavailable
+		}
+	}, [locationState.pickupAddress, locationState.dropoffAddress]);
+
 	const setPickupAddress = (address: string) => {
 		setLocationState((prev) => ({ ...prev, pickupAddress: address }));
 	};
@@ -70,7 +105,14 @@ export const LocationProvider: React.FC<LocationProviderProps> = ({ children }) 
 			pickupFloor: "Ground floor",
 			dropoffFloor: "Ground floor",
 			routeDistance: undefined,
+			routeDuration: undefined,
 		});
+		try {
+			localStorage.removeItem(STORAGE_KEYS.pickup);
+			localStorage.removeItem(STORAGE_KEYS.dropoff);
+		} catch (e) {
+			// no-op
+		}
 	};
 
 	const hasLocations = locationState.pickupAddress.trim() !== "" && locationState.dropoffAddress.trim() !== "";

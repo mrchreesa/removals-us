@@ -30,11 +30,53 @@ function HomeRemovals() {
 	const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 	const [submitStatus, setSubmitStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
 	const [today, setToday] = useState<string>("");
+	const [showSurchargeInfo, setShowSurchargeInfo] = useState<boolean>(false);
 
 	// Set today's date only on client side to avoid hydration errors
 	useEffect(() => {
 		setToday(new Date().toISOString().split("T")[0]);
 	}, []);
+
+	// Calculate booking date surcharge based on selected date
+	const getBookingDateSurcharge = (): number => {
+		if (!date) return 0;
+
+		const selectedDate = new Date(date);
+		const todayDate = new Date();
+		const tomorrowDate = new Date();
+
+		// Reset time portions for accurate comparison
+		todayDate.setHours(0, 0, 0, 0);
+		tomorrowDate.setHours(0, 0, 0, 0);
+		tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+		selectedDate.setHours(0, 0, 0, 0);
+
+		// Same day booking - 50% surcharge
+		if (selectedDate.getTime() === todayDate.getTime()) {
+			return 50;
+		}
+
+		// Next day booking - 25% surcharge
+		if (selectedDate.getTime() === tomorrowDate.getTime()) {
+			return 25;
+		}
+
+		return 0;
+	};
+
+	// Calculate distance charge based on route distance
+	const calculateDistanceCharge = (): number => {
+		const distance = locationState.routeDistance || 0;
+
+		// Under 40 miles - no charge
+		if (distance <= 40) {
+			return 0;
+		}
+
+		// After 40 miles - £1.5 per mile extra
+		const extraMiles = distance - 40;
+		return extraMiles * 1.5;
+	};
 
 	const getHourlyRateByMen = (menCount: number): number => {
 		switch (menCount) {
@@ -91,15 +133,20 @@ function HomeRemovals() {
 		const exactTimeSurcharge = timeSlot === "exact" ? 24 : 0;
 		const baseSubtotal = baseCost + exactTimeSurcharge;
 
+		// Calculate booking date surcharge
+		const bookingDateSurchargePercentage = getBookingDateSurcharge();
+		const bookingDateSurcharge = (baseSubtotal * bookingDateSurchargePercentage) / 100;
+		const subtotalWithDateSurcharge = baseSubtotal + bookingDateSurcharge;
+
 		// Calculate floor charges
 		const pickupFloor = locationState.pickupFloor || "Ground";
 		const deliveryFloor = locationState.dropoffFloor || "Ground";
 		const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
 		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
-		const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
-		const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+		const pickupFloorCharge = (subtotalWithDateSurcharge * pickupFloorPercentage) / 100;
+		const deliveryFloorCharge = (subtotalWithDateSurcharge * deliveryFloorPercentage) / 100;
 
-		const subtotalWithFloors = baseSubtotal + pickupFloorCharge + deliveryFloorCharge;
+		const subtotalWithFloors = subtotalWithDateSurcharge + pickupFloorCharge + deliveryFloorCharge;
 
 		return (subtotalWithFloors * percentageCharge) / 100;
 	};
@@ -112,20 +159,28 @@ function HomeRemovals() {
 		const exactTimeSurcharge = timeSlot === "exact" ? 24 : 0;
 		const baseSubtotal = baseCost + exactTimeSurcharge;
 
-		// Calculate floor charges
+		// Calculate booking date surcharge (same day 50%, next day 25%)
+		const bookingDateSurchargePercentage = getBookingDateSurcharge();
+		const bookingDateSurcharge = (baseSubtotal * bookingDateSurchargePercentage) / 100;
+		const subtotalWithDateSurcharge = baseSubtotal + bookingDateSurcharge;
+
+		// Calculate floor charges based on subtotal with date surcharge
 		const pickupFloor = locationState.pickupFloor || "Ground";
 		const deliveryFloor = locationState.dropoffFloor || "Ground";
 		const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
 		const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
-		const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
-		const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+		const pickupFloorCharge = (subtotalWithDateSurcharge * pickupFloorPercentage) / 100;
+		const deliveryFloorCharge = (subtotalWithDateSurcharge * deliveryFloorPercentage) / 100;
 
 		// Calculate parking charge
 		const parkingCharge = calculateParkingCharge();
 
+		// Calculate distance charge
+		const distanceCharge = calculateDistanceCharge();
+
 		// Return total with all charges
-		return baseSubtotal + pickupFloorCharge + deliveryFloorCharge + parkingCharge;
-	}, [hours, men, timeSlot, locationState.pickupFloor, locationState.dropoffFloor, pickupLiftAvailable, deliveryLiftAvailable, parkingDistance, parkingAvailable]);
+		return subtotalWithDateSurcharge + pickupFloorCharge + deliveryFloorCharge + parkingCharge + distanceCharge;
+	}, [hours, men, timeSlot, date, locationState.pickupFloor, locationState.dropoffFloor, locationState.routeDistance, pickupLiftAvailable, deliveryLiftAvailable, parkingDistance, parkingAvailable]);
 
 	const handleSubmit: React.FormEventHandler<HTMLFormElement> = async (e) => {
 		e.preventDefault();
@@ -216,30 +271,38 @@ function HomeRemovals() {
 						<p className="mt-2 text-gray-600 text-sm sm:text-base">From £{HOURLY_RATE} per hour (ex VAT) • Minimum 2 hours</p>
 					</div>
 
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
-						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-5  lg:gap-6">
+						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5 bg-gradient-to-br from-blue-50 to-indigo-50">
 							<label className="block text-sm font-semibold text-gray-800 mb-2">Amount of hours</label>
-							<input type="number" min={2} step={1} value={Number.isFinite(hours) ? hours : 2} onChange={(e) => setHours(parseInt(e.target.value || "2") || 2)} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" />
-							<p className="mt-1 text-xs text-gray-500">Minimum booking is 2 hours</p>
+							<input type="number" min={2} step={1} value={Number.isFinite(hours) ? hours : 2} onChange={(e) => setHours(parseInt(e.target.value || "2") || 2)} className="w-full px-4 py-3 border-2 border-gray-300 !bg-white rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" />
+							<div className="mt-1 p-1 bg-blue-50  border-blue-200 rounded-lg">
+								<div className="flex items-start gap-2">
+									<p className="!text-sm !text-gray-700 flex-1">
+										Please consider travelling time from pick up to drop off. <br /> Not sure? Call us for a quick estimation.
+									</p>
+									<button type="button" onClick={() => setShowSurchargeInfo(true)} className="flex-shrink-0 w-5 h-5 !rounded-full bg-blue-500 text-white flex items-center justify-center hover:bg-blue-600 transition-colors text-xs font-bold" aria-label="Additional information">
+										i
+									</button>
+								</div>
+							</div>
 						</div>
 
-						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
+						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5 bg-gradient-to-br from-blue-50 to-indigo-50">
 							<label className="block text-sm font-semibold text-gray-800 mb-2">How many man?</label>
-							<select className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" value={men} onChange={(e) => setMen(parseInt(e.target.value))}>
-								<option value={1}>1 man - £60/hr</option>
+							<select className="w-full px-4 py-3 border-2 border-gray-300 !bg-white rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" value={men} onChange={(e) => setMen(parseInt(e.target.value))}>
 								<option value={2}>2 men - £80/hr (Standard)</option>
 								<option value={3}>3 men - £100/hr (+25%)</option>
 								<option value={4}>4 men - £149/hr (+ van & man)</option>
 							</select>
-							<p className="mt-1 text-xs text-gray-500">Price automatically adjusts based on your selection</p>
+							<p className="mt-1 !text-xs text-gray-500">Price automatically adjusts based on your selection</p>
 						</div>
 
-						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
+						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5 bg-gradient-to-br from-blue-50 to-indigo-50">
 							<label className="block text-sm font-semibold text-gray-800 mb-2">Date</label>
-							<input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" />
+							<input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className="w-full px-4 py-3 border-2 border-gray-300 !bg-white rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" />
 						</div>
 
-						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5">
+						<div className="bg-white border-2 border-gray-200 rounded-xl p-4 lg:p-5 bg-gradient-to-br from-blue-50 to-indigo-50">
 							<label className="block text-sm font-semibold text-gray-800 mb-2">Time Slot</label>
 							<select
 								value={timeSlot}
@@ -249,7 +312,7 @@ function HomeRemovals() {
 										setExactTime("");
 									}
 								}}
-								className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800"
+								className="w-full px-4 py-3 border-2 border-gray-300 !bg-white rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800"
 							>
 								<option value="">Select a time slot</option>
 								<option value="morning">Morning (8am - 12pm)</option>
@@ -259,44 +322,55 @@ function HomeRemovals() {
 							{timeSlot === "exact" && (
 								<div className="mt-3">
 									<label className="block text-xs font-medium text-gray-600 mb-1">Select exact time</label>
-									<input type="time" min="08:00" max="18:00" value={exactTime} onChange={(e) => setExactTime(e.target.value)} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" />
-									<p className="mt-1 text-xs text-gray-500">Available from 8:00 AM to 6:00 PM</p>
+									<input type="time" min="08:00" max="18:00" value={exactTime} onChange={(e) => setExactTime(e.target.value)} className="w-full px-4 py-3 border-2 bg-white border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 text-gray-800" />
+									<p className="mt-1 !text-xs text-gray-500">Available from 8:00 AM to 6:00 PM</p>
 								</div>
 							)}
 						</div>
 					</div>
 
 					<div className="mt-6 lg:mt-8 grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 items-start">
-						<div className="bg-gray-50 border-2 border-gray-200 rounded-xl p-4 lg:p-5">
+						<div className="bg-gray-50 border-2 border-gray-200 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 lg:p-5">
 							<h3 className="text-lg font-semibold text-gray-900">Price summary</h3>
-							{timeSlot === "exact" ? (
-								<>
-									<div className="mt-3 flex items-center justify-between text-sm">
-										<span className="text-gray-700">
-											Base rate ({Math.max(2, Math.floor(hours || 2))}h × £{getHourlyRateByMen(men)})
-										</span>
-										<span className="text-gray-900">£{(Math.max(2, Math.floor(hours || 2)) * getHourlyRateByMen(men)).toFixed(2)}</span>
-									</div>
-									<div className="mt-2 flex items-center justify-between text-sm">
-										<span className="text-gray-700">Exact time slot</span>
-										<span className="text-gray-900">£24.00</span>
-									</div>
-									<div className="mt-3 pt-3 border-t border-gray-300 flex items-center justify-between">
-										<span className="text-gray-700 font-semibold">Subtotal (ex VAT)</span>
-										<span className="text-xl font-bold text-gray-900">£{subtotalExVat.toFixed(2)}</span>
-									</div>
-								</>
-							) : (
-								<>
-									<div className="mt-3 flex items-center justify-between">
-										<span className="text-gray-700">Subtotal (ex VAT)</span>
-										<span className="text-xl font-bold text-gray-900">£{subtotalExVat.toFixed(2)}</span>
-									</div>
-									<p className="mt-2 text-xs text-gray-500">
-										Rate £{getHourlyRateByMen(men)}/hr • {Math.max(2, Math.floor(hours || 2))} hour(s) minimum applies
-									</p>
-								</>
-							)}
+							{(() => {
+								const bookingDateSurchargePercentage = getBookingDateSurcharge();
+								const baseRate = Math.max(2, Math.floor(hours || 2)) * getHourlyRateByMen(men);
+								const exactTimeCost = timeSlot === "exact" ? 24 : 0;
+								const baseSubtotal = baseRate + exactTimeCost;
+								const bookingDateSurchargeAmount = (baseSubtotal * bookingDateSurchargePercentage) / 100;
+
+								return (
+									<>
+										<div className="mt-3 flex items-center justify-between text-sm">
+											<span className="text-gray-700">
+												Base rate ({Math.max(2, Math.floor(hours || 2))}h × £{getHourlyRateByMen(men)})
+											</span>
+											<span className="text-gray-900">£{baseRate.toFixed(2)}</span>
+										</div>
+										{timeSlot === "exact" && (
+											<div className="mt-2 flex items-center justify-between text-sm">
+												<span className="text-gray-700">Exact time slot</span>
+												<span className="text-gray-900">£24.00</span>
+											</div>
+										)}
+										{bookingDateSurchargePercentage > 0 && (
+											<div className="mt-2 flex items-center justify-between text-sm">
+												<span className="text-gray-700">{bookingDateSurchargePercentage === 50 ? "Same day booking" : "Next day booking"}</span>
+												<span className="text-gray-900">£{bookingDateSurchargeAmount.toFixed(2)}</span>
+											</div>
+										)}
+										<div className="mt-3 pt-3 border-t border-gray-300 flex items-center justify-between">
+											<span className="text-gray-700 font-semibold">Subtotal (ex VAT)</span>
+											<span className="text-xl font-bold text-gray-900">£{subtotalExVat.toFixed(2)}</span>
+										</div>
+										{!timeSlot && (
+											<p className="mt-2 text-xs text-gray-500">
+												Rate £{getHourlyRateByMen(men)}/hr • {Math.max(2, Math.floor(hours || 2))} hour(s) minimum applies
+											</p>
+										)}
+									</>
+								);
+							})()}
 						</div>
 
 						<div className="flex md:justify-end">
@@ -487,6 +561,12 @@ function HomeRemovals() {
 											<span className="text-gray-600">Time Slot:</span>
 											<span className="font-semibold text-gray-900 capitalize">{timeSlot === "exact" ? `Exact: ${exactTime}` : timeSlot || "Not set"}</span>
 										</div>
+										{locationState.routeDistance && locationState.routeDistance > 0 && (
+											<div className="flex justify-between text-sm">
+												<span className="text-gray-600">Distance:</span>
+												<span className="font-semibold text-gray-900">{locationState.routeDistance.toFixed(1)} miles</span>
+											</div>
+										)}
 									</div>
 
 									<div className="sidebar-footer">
@@ -508,6 +588,26 @@ function HomeRemovals() {
 											</div>
 										)}
 
+										{/* Booking date surcharge */}
+										{(() => {
+											const bookingDateSurchargePercentage = getBookingDateSurcharge();
+											if (bookingDateSurchargePercentage === 0) return null;
+
+											const baseRate = Math.max(2, Math.floor(hours || 2)) * getHourlyRateByMen(men);
+											const exactTimeCost = timeSlot === "exact" ? 24 : 0;
+											const baseSubtotal = baseRate + exactTimeCost;
+											const bookingDateSurchargeAmount = (baseSubtotal * bookingDateSurchargePercentage) / 100;
+
+											return (
+												<div className="mb-2 pb-2 border-b border-gray-200">
+													<div className="flex justify-between text-xs text-gray-600 mb-1">
+														<span>{bookingDateSurchargePercentage === 50 ? "Same day booking" : "Next day booking"}</span>
+														<span>£{bookingDateSurchargeAmount.toFixed(2)}</span>
+													</div>
+												</div>
+											);
+										})()}
+
 										{/* Floor charges if applicable */}
 										{(() => {
 											const validHours = Number.isFinite(hours) ? Math.max(2, Math.floor(hours)) : 2;
@@ -516,12 +616,17 @@ function HomeRemovals() {
 											const exactTimeSurcharge = timeSlot === "exact" ? 24 : 0;
 											const baseSubtotal = baseCost + exactTimeSurcharge;
 
+											// Include booking date surcharge in floor charge calculation
+											const bookingDateSurchargePercentage = getBookingDateSurcharge();
+											const bookingDateSurcharge = (baseSubtotal * bookingDateSurchargePercentage) / 100;
+											const subtotalWithDateSurcharge = baseSubtotal + bookingDateSurcharge;
+
 											const pickupFloor = locationState.pickupFloor || "Ground";
 											const deliveryFloor = locationState.dropoffFloor || "Ground";
 											const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
 											const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
-											const pickupFloorCharge = (baseSubtotal * pickupFloorPercentage) / 100;
-											const deliveryFloorCharge = (baseSubtotal * deliveryFloorPercentage) / 100;
+											const pickupFloorCharge = (subtotalWithDateSurcharge * pickupFloorPercentage) / 100;
+											const deliveryFloorCharge = (subtotalWithDateSurcharge * deliveryFloorPercentage) / 100;
 
 											return (
 												(pickupFloorCharge > 0 || deliveryFloorCharge > 0) && (
@@ -568,17 +673,27 @@ function HomeRemovals() {
 											);
 										})()}
 
+										{/* Distance charge if applicable */}
+										{(() => {
+											const distanceCharge = calculateDistanceCharge();
+											const routeDistance = locationState.routeDistance || 0;
+
+											return (
+												distanceCharge > 0 && (
+													<div className="mb-2 pb-2 border-b border-gray-200">
+														<div className="flex justify-between text-xs text-gray-600 mb-1">
+															<span>Distance Charge </span>
+															<span>£{distanceCharge.toFixed(2)}</span>
+														</div>
+													</div>
+												)
+											);
+										})()}
+
 										<div className="mb-2 pb-2 border-b border-gray-200">
 											<div className="flex justify-between text-xs text-gray-600">
 												<span className="font-medium">Subtotal (ex VAT)</span>
 												<span className="font-medium">£{subtotalExVat.toFixed(2)}</span>
-											</div>
-										</div>
-
-										<div className="mb-2 pb-2 border-b border-gray-200">
-											<div className="flex justify-between text-xs text-gray-600">
-												<span className="font-medium">VAT (20%)</span>
-												<span className="font-medium">£{(subtotalExVat * 0.2).toFixed(2)}</span>
 											</div>
 										</div>
 
@@ -619,6 +734,29 @@ function HomeRemovals() {
 					</div>
 				</div>
 			</div>
+
+			{/* Surcharge Info Modal */}
+			{showSurchargeInfo && (
+				<div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={() => setShowSurchargeInfo(false)}>
+					<div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+						<div className="flex items-start justify-between mb-4">
+							<div className="flex items-center gap-2">
+								<div className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold">i</div>
+								<h3 className="text-lg font-bold text-gray-900">Additional Time Surcharge</h3>
+							</div>
+							<button onClick={() => setShowSurchargeInfo(false)} className="text-gray-400 hover:text-gray-600 transition-colors" aria-label="Close modal">
+								<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+								</svg>
+							</button>
+						</div>
+						<p className="text-gray-700 text-sm leading-relaxed mb-6">Any additional time required on the day will incur a 25% surcharge.</p>
+						<button onClick={() => setShowSurchargeInfo(false)} className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition-colors">
+							Got it
+						</button>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }
