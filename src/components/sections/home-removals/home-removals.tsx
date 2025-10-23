@@ -322,7 +322,7 @@ function HomeRemovals() {
 							lineItems: stripeLineItems,
 							metadata: {
 								service: "home-removals",
-								bookingId: String((result as any).data?.id || ""),
+								bookingId: String((result as any).data?.documentId || (result as any).data?.id || ""),
 								pickupLocation: locationState.pickupAddress,
 								deliveryLocation: locationState.dropoffAddress,
 							},
