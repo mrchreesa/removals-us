@@ -469,6 +469,28 @@ const CourierServiceForm: React.FC = () => {
 		setSubmitStatus(null);
 
 		try {
+			// Calculate all pricing components
+			const itemsSubtotal = selectedItems.reduce((total, item) => {
+				return total + calculateItemTotal(item);
+			}, 0);
+
+			const pickupFloor = data.pickupFloor || "Ground";
+			const deliveryFloor = data.deliveryFloor || "Ground";
+			const pickupLiftAvailable = data.pickupLiftAvailable || false;
+			const deliveryLiftAvailable = data.deliveryLiftAvailable || false;
+
+			const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+			const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
+			const pickupFloorCharge = (itemsSubtotal * pickupFloorPercentage) / 100;
+			const deliveryFloorCharge = (itemsSubtotal * deliveryFloorPercentage) / 100;
+			const floorCharges = pickupFloorCharge + deliveryFloorCharge;
+
+			const distanceCharge = calculateDistanceCharge();
+			const parkingCharge = calculateParkingCharge();
+			const dateSurchargeData = calculateDateSurcharge();
+			const additionalHelpCharge = calculateAdditionalHelpCharge();
+			const totalAmount = calculateSubtotal();
+
 			const result = await strapiBookingService.createCourierBooking({
 				name: data.name,
 				email: data.email,
@@ -486,11 +508,17 @@ const CourierServiceForm: React.FC = () => {
 				parkingAvailable: data.parkingAvailable,
 				parkingDistance: data.parkingDistance,
 				additionalHelp: data.additionalHelp,
+				totalAmount: totalAmount,
+				itemsSubtotal: itemsSubtotal,
+				floorCharges: floorCharges,
+				distanceCharge: distanceCharge,
+				parkingCharge: parkingCharge,
+				dateSurcharge: dateSurchargeData.charge,
+				additionalHelpCharge: additionalHelpCharge,
+				routeDistance: locationState.routeDistance,
 			});
 
 			if (result.success) {
-				// Compute total including date surcharge and other charges
-				const total = calculateSubtotal();
 				try {
 					const checkoutRes = await fetch("/api/checkout", {
 						method: "POST",
@@ -499,7 +527,7 @@ const CourierServiceForm: React.FC = () => {
 							lineItems: [
 								{
 									name: "Courier Service",
-									amount: Math.round(total * 100), // pence
+									amount: Math.round(totalAmount * 100), // pence
 									quantity: 1,
 								},
 							],

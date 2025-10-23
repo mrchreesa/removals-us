@@ -1,44 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
-interface AddressComponent {
-	street: string;
-	postcode?: string;
-	city?: string;
-	floor?: number;
-	hasLift?: boolean;
-	special_instructions?: string;
-}
-
-interface LineItem {
-	item_name: string;
-	quantity: number;
-}
-
-interface CourierServiceDetails {
-	__component: "service.courier-per-item";
-	item: LineItem[];
-}
-
-interface RemovalServiceDetails {
-	__component: "service.removal-per-hour";
-	hours: number;
-}
-
-interface BookingData {
-	customer_name: string;
-	customer_email: string;
-	customer_phone: number;
-	pickup_address: AddressComponent;
-	dropoff_address: AddressComponent;
-	service_details: (CourierServiceDetails | RemovalServiceDetails)[];
-	datetime: string;
-	booking_status: "Pending" | "Confirmed" | "In Progress" | "Completed" | "Cancelled";
-	total_price?: number;
-}
-
 export async function POST(request: NextRequest) {
 	try {
-		const bookingData: BookingData = await request.json();
+		const bookingData = await request.json();
 
 		// Validate required environment variables
 		const strapiUrl = process.env.NEXT_PUBLIC_STRAPI_URL;
@@ -60,7 +24,16 @@ export async function POST(request: NextRequest) {
 
 		if (!response.ok) {
 			const errorData = await response.json();
-			return NextResponse.json({ success: false, error: errorData.error?.message || "Failed to create booking" }, { status: response.status });
+			console.error("Strapi API error response:", JSON.stringify(errorData, null, 2));
+			console.error("Request data was:", JSON.stringify(bookingData, null, 2));
+			return NextResponse.json(
+				{
+					success: false,
+					error: errorData.error?.message || errorData.message || "Failed to create booking",
+					details: errorData,
+				},
+				{ status: response.status }
+			);
 		}
 
 		const result = await response.json();

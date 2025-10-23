@@ -29,6 +29,9 @@ const roboto = Roboto({
 export const metadata: Metadata = {
 	title: "Fantastic Moves | Courier & Delivery Service",
 	description: "Fantastic Moves is a leading courier and delivery service provider in the UK. We offer a wide range of services to meet your needs.",
+	icons: {
+		icon: "/img/favicon.png",
+	},
 };
 
 export default function RootLayout({

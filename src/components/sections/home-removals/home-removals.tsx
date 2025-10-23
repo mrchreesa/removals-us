@@ -188,6 +188,30 @@ function HomeRemovals() {
 		setSubmitStatus(null);
 
 		try {
+			// Calculate all pricing components
+			const validHours = Math.max(2, Math.floor(hours || 2));
+			const hourlyRate = getHourlyRateByMen(men);
+			const baseRate = validHours * hourlyRate;
+			const exactTimeCharge = timeSlot === "exact" ? 24 : 0;
+			const baseSubtotal = baseRate + exactTimeCharge;
+
+			const bookingDateSurchargePercentage = getBookingDateSurcharge();
+			const bookingDateSurcharge = (baseSubtotal * bookingDateSurchargePercentage) / 100;
+			const subtotalWithDateSurcharge = baseSubtotal + bookingDateSurcharge;
+
+			const pickupFloor = locationState.pickupFloor || "Ground";
+			const deliveryFloor = locationState.dropoffFloor || "Ground";
+			const pickupFloorPercentage = getFloorPercentage(pickupFloor, pickupLiftAvailable);
+			const deliveryFloorPercentage = getFloorPercentage(deliveryFloor, deliveryLiftAvailable);
+			const pickupFloorCharge = (subtotalWithDateSurcharge * pickupFloorPercentage) / 100;
+			const deliveryFloorCharge = (subtotalWithDateSurcharge * deliveryFloorPercentage) / 100;
+			const floorCharges = pickupFloorCharge + deliveryFloorCharge;
+
+			const parkingCharge = calculateParkingCharge();
+			const distanceCharge = calculateDistanceCharge();
+			const vatAmount = subtotalExVat * 0.2;
+			const totalAmount = subtotalExVat * 1.2;
+
 			const result = await strapiBookingService.createRemovalBooking({
 				name,
 				email,
@@ -198,7 +222,7 @@ function HomeRemovals() {
 				deliveryLocation: locationState.dropoffAddress,
 				deliveryFloor: locationState.dropoffFloor || "Ground floor",
 				deliveryLiftAvailable,
-				hours: Math.max(2, Math.floor(hours || 2)),
+				hours: validHours,
 				men,
 				date,
 				timeSlot,
@@ -207,11 +231,19 @@ function HomeRemovals() {
 				parkingAvailable,
 				specialInstructions,
 				subtotalExVat,
+				baseRate,
+				exactTimeCharge,
+				bookingDateSurcharge,
+				floorCharges,
+				parkingCharge,
+				distanceCharge,
+				vatAmount,
+				totalAmount,
+				routeDistance: locationState.routeDistance,
 			});
 
 			if (result.success) {
 				// Create Stripe Checkout session and redirect
-				const totalIncVat = Math.round(subtotalExVat * 1.2);
 				try {
 					const checkoutRes = await fetch("/api/checkout", {
 						method: "POST",
@@ -219,8 +251,8 @@ function HomeRemovals() {
 						body: JSON.stringify({
 							lineItems: [
 								{
-									name: `Home Removals (${Math.max(2, Math.floor(hours || 2))}h, ${men} ${men === 1 ? "man" : "men"})`,
-									amount: totalIncVat * 100, // pence
+									name: `Home Removals (${validHours}h, ${men} ${men === 1 ? "man" : "men"})`,
+									amount: Math.round(totalAmount * 100), // pence
 									quantity: 1,
 								},
 							],
