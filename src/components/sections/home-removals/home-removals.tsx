@@ -245,20 +245,86 @@ function HomeRemovals() {
 			if (result.success) {
 				// Create Stripe Checkout session and redirect
 				try {
+					// Create detailed line items for Stripe checkout
+					const stripeLineItems = [];
+
+					// Add service description with addresses
+					const serviceDescription = `Pickup: ${locationState.pickupAddress}\nDelivery: ${locationState.dropoffAddress}\nDate: ${date}`;
+
+					// Add base service
+					stripeLineItems.push({
+						name: `Home Removals Service`,
+						amount: Math.round(baseRate * 100),
+						quantity: 1,
+						description: `${validHours} hours × ${men} ${men === 1 ? "man" : "men"}\n${serviceDescription}`,
+					});
+
+					// Add additional charges as separate line items if they exist
+					if (exactTimeCharge > 0) {
+						stripeLineItems.push({
+							name: "Exact Time Slot",
+							amount: Math.round(exactTimeCharge * 100),
+							quantity: 1,
+							description: `Scheduled for ${exactTime}`,
+						});
+					}
+
+					if (bookingDateSurcharge > 0) {
+						stripeLineItems.push({
+							name: "Date Surcharge",
+							amount: Math.round(bookingDateSurcharge * 100),
+							quantity: 1,
+							description: "Same-day or next-day booking",
+						});
+					}
+
+					if (floorCharges > 0) {
+						stripeLineItems.push({
+							name: "Floor Charges",
+							amount: Math.round(floorCharges * 100),
+							quantity: 1,
+							description: `Pickup Floor: ${locationState.pickupFloor || "Ground"}, Delivery Floor: ${locationState.dropoffFloor || "Ground"}`,
+						});
+					}
+
+					if (parkingCharge > 0) {
+						stripeLineItems.push({
+							name: "Parking Distance Charge",
+							amount: Math.round(parkingCharge * 100),
+							quantity: 1,
+							description: `Parking distance: ${parkingDistance}m`,
+						});
+					}
+
+					if (distanceCharge > 0) {
+						stripeLineItems.push({
+							name: "Distance Charge",
+							amount: Math.round(distanceCharge * 100),
+							quantity: 1,
+							description: `Route distance over 40 miles: ${locationState.routeDistance?.toFixed(1)} miles`,
+						});
+					}
+
+					// Add VAT as a line item
+					if (vatAmount > 0) {
+						stripeLineItems.push({
+							name: "VAT (20%)",
+							amount: Math.round(vatAmount * 100),
+							quantity: 1,
+							description: "Value Added Tax",
+						});
+					}
+
 					const checkoutRes = await fetch("/api/checkout", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
 						body: JSON.stringify({
-							lineItems: [
-								{
-									name: `Home Removals (${validHours}h, ${men} ${men === 1 ? "man" : "men"})`,
-									amount: Math.round(totalAmount * 100), // pence
-									quantity: 1,
-								},
-							],
+							lineItems: stripeLineItems,
 							metadata: {
 								service: "home-removals",
 								bookingId: String((result as any).data?.id || ""),
+								pickupLocation: locationState.pickupAddress,
+								deliveryLocation: locationState.dropoffAddress,
 							},
 							customer_email: email,
 						}),

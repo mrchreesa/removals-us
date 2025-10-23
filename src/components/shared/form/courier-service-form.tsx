@@ -520,20 +520,79 @@ const CourierServiceForm: React.FC = () => {
 
 			if (result.success) {
 				try {
+					// Create detailed line items for Stripe checkout
+					const stripeLineItems = [];
+
+					// Add service description with addresses
+					const serviceDescription = `Pickup: ${data.pickupLocation}\n Delivery: ${data.deliveryLocation}`;
+
+					// Add individual items
+					selectedItems.forEach((item) => {
+						const itemPrice = calculateItemTotal(item);
+						stripeLineItems.push({
+							name: `${item.item} (${item.category})`,
+							amount: Math.round(itemPrice * 100), // pence
+							quantity: item.quantity,
+							description: serviceDescription,
+						});
+					});
+
+					// Add additional charges as separate line items if they exist
+					if (floorCharges > 0) {
+						stripeLineItems.push({
+							name: "Floor Charges",
+							amount: Math.round(floorCharges * 100),
+							quantity: 1,
+							description: `Pickup Floor: ${data.pickupFloor || "Ground"}, Delivery Floor: ${data.deliveryFloor || "Ground"}`,
+						});
+					}
+
+					if (distanceCharge > 0) {
+						stripeLineItems.push({
+							name: "Distance Charge",
+							amount: Math.round(distanceCharge * 100),
+							quantity: 1,
+							description: `Route distance: ${locationState.routeDistance?.toFixed(1)} miles`,
+						});
+					}
+
+					if (parkingCharge > 0) {
+						stripeLineItems.push({
+							name: "Parking Distance Charge",
+							amount: Math.round(parkingCharge * 100),
+							quantity: 1,
+							description: `Parking distance: ${data.parkingDistance}m`,
+						});
+					}
+
+					if (dateSurchargeData.charge > 0) {
+						stripeLineItems.push({
+							name: "Date Surcharge",
+							amount: Math.round(dateSurchargeData.charge * 100),
+							quantity: 1,
+							description: "Same-day or next-day booking",
+						});
+					}
+
+					if (additionalHelpCharge > 0) {
+						stripeLineItems.push({
+							name: "Additional Helper",
+							amount: Math.round(additionalHelpCharge * 100),
+							quantity: 1,
+							description: "Extra helper for assistance",
+						});
+					}
+
 					const checkoutRes = await fetch("/api/checkout", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
 						body: JSON.stringify({
-							lineItems: [
-								{
-									name: "Courier Service",
-									amount: Math.round(totalAmount * 100), // pence
-									quantity: 1,
-								},
-							],
+							lineItems: stripeLineItems,
 							metadata: {
 								service: "courier",
 								bookingId: String((result as any).data?.id || ""),
+								pickupLocation: data.pickupLocation,
+								deliveryLocation: data.deliveryLocation,
 							},
 							customer_email: data.email,
 						}),

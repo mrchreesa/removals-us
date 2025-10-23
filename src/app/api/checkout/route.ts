@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 		}
 
 		const body = await request.json();
-		// Expect shape: { lineItems: [{ name, amount, quantity }], metadata?, mode?, customer_email? }
+		// Expect shape: { lineItems: [{ name, amount, quantity, description? }], metadata?, mode?, customer_email? }
 		// amount expected in smallest currency unit (e.g., pence)
 
 		const { lineItems, metadata, mode = "payment", customer_email } = body || {};
@@ -40,6 +40,7 @@ export async function POST(request: NextRequest) {
 					currency: "gbp",
 					product_data: {
 						name: li.name,
+						description: li.description,
 					},
 					unit_amount: li.amount, // in pence
 				},
