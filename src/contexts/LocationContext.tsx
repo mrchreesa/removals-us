@@ -37,9 +37,13 @@ interface LocationProviderProps {
 }
 
 export const LocationProvider: React.FC<LocationProviderProps> = ({ children }) => {
+	// CRITICAL FIX: Changed default addresses to empty strings
+	// This prevents automatic API calls on page load during development
+	// The previous default of "Manchester" to "London" was causing a route calculation
+	// on EVERY page refresh, which adds up quickly during development
 	const [locationState, setLocationState] = useState<LocationState>({
-		pickupAddress: "Manchester",
-		dropoffAddress: "London",
+		pickupAddress: "",
+		dropoffAddress: "",
 		pickupFloor: "Ground floor",
 		dropoffFloor: "Ground floor",
 	});
@@ -95,7 +99,13 @@ export const LocationProvider: React.FC<LocationProviderProps> = ({ children }) 
 	};
 
 	const setRouteDistance = (distance: number, duration: number) => {
-		setLocationState((prev) => ({ ...prev, routeDistance: distance, routeDuration: duration }));
+		// Only update if values actually changed to prevent unnecessary re-renders
+		setLocationState((prev) => {
+			if (prev.routeDistance === distance && prev.routeDuration === duration) {
+				return prev; // Return same object to prevent re-render
+			}
+			return { ...prev, routeDistance: distance, routeDuration: duration };
+		});
 	};
 
 	const clearLocations = () => {
@@ -110,6 +120,7 @@ export const LocationProvider: React.FC<LocationProviderProps> = ({ children }) 
 		try {
 			localStorage.removeItem(STORAGE_KEYS.pickup);
 			localStorage.removeItem(STORAGE_KEYS.dropoff);
+			localStorage.removeItem("removals.routeCache"); // Clear route cache too
 		} catch (e) {
 			// no-op
 		}

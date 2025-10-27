@@ -46,6 +46,7 @@ const AddressInput: React.FC<AddressInputProps> = ({ value, onChange, placeholde
 	const [showSuggestions, setShowSuggestions] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const inputRef = useRef<HTMLDivElement>(null);
+	const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
 	// Close suggestions when clicking outside
 	useEffect(() => {
@@ -58,6 +59,15 @@ const AddressInput: React.FC<AddressInputProps> = ({ value, onChange, placeholde
 		document.addEventListener("mousedown", handleClickOutside);
 		return () => {
 			document.removeEventListener("mousedown", handleClickOutside);
+		};
+	}, []);
+
+	// Cleanup debounce timer on unmount
+	useEffect(() => {
+		return () => {
+			if (debounceTimerRef.current) {
+				clearTimeout(debounceTimerRef.current);
+			}
 		};
 	}, []);
 
@@ -122,8 +132,20 @@ const AddressInput: React.FC<AddressInputProps> = ({ value, onChange, placeholde
 	};
 
 	const handleInputChange = (inputValue: string) => {
+		// Update the displayed value immediately for responsive UI
 		onChange(inputValue);
-		searchAddresses(inputValue);
+
+		// Clear any existing debounce timer
+		if (debounceTimerRef.current) {
+			clearTimeout(debounceTimerRef.current);
+		}
+
+		// CRITICAL FIX: Debounce the API call to prevent excessive requests
+		// Wait 500ms after user stops typing before making the API call
+		// This prevents an API call on every single keystroke
+		debounceTimerRef.current = setTimeout(() => {
+			searchAddresses(inputValue);
+		}, 1000);
 	};
 
 	const baseInputClasses = isLandingPage ? `w-full px-6 py-4  text-gray-900 text-lg rounded-full border-2 focus:outline-none focus:ring-2 transition-all ${error ? "border-red-300 focus:border-red-500 focus:ring-red-200" : "border-gray-300 focus:border-blue-500 focus:ring-blue-200"}` : `w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200 ${error ? "border-red-300 focus:border-red-500" : ""}`;
