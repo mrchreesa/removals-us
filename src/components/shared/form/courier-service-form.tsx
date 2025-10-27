@@ -279,7 +279,7 @@ const CourierServiceForm: React.FC = () => {
 		// Check if same day (today)
 		if (selectedDate.getTime() === today.getTime()) {
 			return {
-				charge: subtotalBeforeDateSurcharge * 1.0, // 100% surcharge
+				charge: subtotalBeforeDateSurcharge * 0.5, // 50% surcharge
 				percentage: 50,
 				label: "Same Day Booking",
 			};
@@ -288,7 +288,7 @@ const CourierServiceForm: React.FC = () => {
 		// Check if next day (tomorrow)
 		if (selectedDate.getTime() === tomorrow.getTime()) {
 			return {
-				charge: subtotalBeforeDateSurcharge * 0.5, // 50% surcharge
+				charge: subtotalBeforeDateSurcharge * 0.25, // 25% surcharge
 				percentage: 25,
 				label: "Next Day Booking",
 			};
@@ -1162,7 +1162,7 @@ const CourierServiceForm: React.FC = () => {
 											const itemTotal = calculateItemTotal(selectedItem);
 											return (
 												<div key={index} className="selected-item">
-													<div className="flex items-start justify-between mb-1">
+													<div className="flex items-start justify-between mb-1 ml-1">
 														<h6 className="item-name flex-1 text-sm">{selectedItem.item}</h6>
 														<span className="text-sm font-semibold text-gray-700">£{itemTotal.toFixed(2)}</span>
 													</div>

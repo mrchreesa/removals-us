@@ -10,6 +10,16 @@ interface RouteMapProps {
 	className?: string;
 }
 
+interface CachedRouteData {
+	pickupAddress: string;
+	dropoffAddress: string;
+	distance: number;
+	duration: number;
+	directionsResult: google.maps.DirectionsResult;
+}
+
+const ROUTE_CACHE_KEY = "removals.routeCache";
+
 const GoogleMap: React.FC<RouteMapProps> = ({ pickupAddress, dropoffAddress, className = "" }) => {
 	const mapRef = useRef<HTMLDivElement>(null);
 	const googleMapRef = useRef<google.maps.Map | null>(null);
@@ -17,6 +27,20 @@ const GoogleMap: React.FC<RouteMapProps> = ({ pickupAddress, dropoffAddress, cla
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const { setRouteDistance } = useLocationContext();
+	const [cachedRoute, setCachedRoute] = useState<CachedRouteData | null>(null);
+
+	// Load cached route data from localStorage on mount
+	useEffect(() => {
+		try {
+			const cached = localStorage.getItem(ROUTE_CACHE_KEY);
+			if (cached) {
+				const parsedCache = JSON.parse(cached) as CachedRouteData;
+				setCachedRoute(parsedCache);
+			}
+		} catch (e) {
+			console.error("Failed to load cached route:", e);
+		}
+	}, []);
 
 	// Initialize the map
 	useEffect(() => {
@@ -55,6 +79,14 @@ const GoogleMap: React.FC<RouteMapProps> = ({ pickupAddress, dropoffAddress, cla
 			return;
 		}
 
+		// Check if we have cached data for these exact addresses
+		if (cachedRoute && cachedRoute.pickupAddress === pickupAddress && cachedRoute.dropoffAddress === dropoffAddress) {
+			// Use cached route data
+			directionsRendererRef.current.setDirections(cachedRoute.directionsResult);
+			setRouteDistance(cachedRoute.distance, cachedRoute.duration);
+			return;
+		}
+
 		const calculateRoute = async () => {
 			setLoading(true);
 			setError(null);
@@ -84,8 +116,26 @@ const GoogleMap: React.FC<RouteMapProps> = ({ pickupAddress, dropoffAddress, cla
 							const distanceInMiles = distanceInMeters * 0.000621371;
 							const durationInMinutes = durationInSeconds / 60;
 
+							const distance = parseFloat(distanceInMiles.toFixed(2));
+							const duration = parseFloat(durationInMinutes.toFixed(0));
+
 							// Store in context for payment logic
-							setRouteDistance(parseFloat(distanceInMiles.toFixed(2)), parseFloat(durationInMinutes.toFixed(0)));
+							setRouteDistance(distance, duration);
+
+							// Cache the route data in localStorage
+							const cacheData: CachedRouteData = {
+								pickupAddress,
+								dropoffAddress,
+								distance,
+								duration,
+								directionsResult: result,
+							};
+							setCachedRoute(cacheData);
+							try {
+								localStorage.setItem(ROUTE_CACHE_KEY, JSON.stringify(cacheData));
+							} catch (e) {
+								console.error("Failed to cache route:", e);
+							}
 						}
 					} else {
 						setError("Could not calculate route. Please check the addresses.");
@@ -102,7 +152,7 @@ const GoogleMap: React.FC<RouteMapProps> = ({ pickupAddress, dropoffAddress, cla
 
 		calculateRoute();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [pickupAddress, dropoffAddress]);
+	}, [pickupAddress, dropoffAddress, cachedRoute]);
 
 	return (
 		<div className={`relative ${className}`}>
