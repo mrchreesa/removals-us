@@ -553,7 +553,7 @@ const CourierServiceForm: React.FC = () => {
 							lineItems: stripeLineItems,
 							metadata: {
 								service: "courier",
-								bookingId: String((result as any).data?.documentId || (result as any).data?.id || ""),
+								bookingId: String((result as any).data?.id || ""),
 								pickupLocation: data.pickupLocation,
 								deliveryLocation: data.deliveryLocation,
 							},
