@@ -49,6 +49,7 @@ export async function POST(request: NextRequest) {
 				const session = event.data.object as Stripe.Checkout.Session;
 				console.log("✅ Checkout session completed:", session.id);
 				console.log("Session payment_status:", session.payment_status);
+				console.log("Session status:", session.status);
 				console.log("Session metadata:", JSON.stringify(session.metadata, null, 2));
 
 				// Get booking ID from metadata
@@ -66,9 +67,10 @@ export async function POST(request: NextRequest) {
 					break;
 				}
 
-				// Only update to paid if payment status is actually paid
-				// For async payment methods, this will be handled by checkout.session.async_payment_succeeded
-				if (session.payment_status === "paid") {
+				// Check if this is a completed session with successful payment
+				// session.status === "complete" means the session completed successfully
+				// payment_status can be "paid" (card payments) or "unpaid" (for async payments like bank transfers)
+				if (session.status === "complete" && session.payment_status === "paid") {
 					console.log(`📝 Attempting to update booking ID: ${bookingId} to paid status`);
 
 					try {
@@ -83,8 +85,10 @@ export async function POST(request: NextRequest) {
 						console.error("Full error:", error);
 						// Don't throw - we still want to return 200 to Stripe
 					}
+				} else if (session.status === "complete" && session.payment_status === "unpaid") {
+					console.log(`⏳ Payment status is 'unpaid' (async payment). Will wait for async_payment_succeeded event.`);
 				} else {
-					console.log(`⏳ Payment status is '${session.payment_status}', not updating booking yet. Will wait for async_payment_succeeded if needed.`);
+					console.log(`⏳ Session status: '${session.status}', payment status: '${session.payment_status}'. Not updating yet.`);
 				}
 				break;
 			}
