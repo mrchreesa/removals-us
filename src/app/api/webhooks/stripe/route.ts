@@ -48,29 +48,100 @@ export async function POST(request: NextRequest) {
 			case "checkout.session.completed": {
 				const session = event.data.object as Stripe.Checkout.Session;
 				console.log("✅ Checkout session completed:", session.id);
+				console.log("Session payment_status:", session.payment_status);
 				console.log("Session metadata:", JSON.stringify(session.metadata, null, 2));
 
 				// Get booking ID from metadata
-				const bookingId = session.metadata?.bookingId;
+				let bookingId = session.metadata?.bookingId;
 				if (!bookingId) {
 					console.error("❌ No bookingId in session metadata");
 					console.error("Available metadata keys:", Object.keys(session.metadata || {}));
 					break;
 				}
 
-				console.log(`📝 Attempting to update booking ID: ${bookingId}`);
+				// Ensure bookingId is a string (Strapi IDs can be numbers or strings)
+				bookingId = String(bookingId).trim();
+				if (!bookingId || bookingId === "undefined" || bookingId === "null") {
+					console.error(`❌ Invalid bookingId: ${session.metadata?.bookingId}`);
+					break;
+				}
 
-				// Update booking payment status in Strapi
+				// Only update to paid if payment status is actually paid
+				// For async payment methods, this will be handled by checkout.session.async_payment_succeeded
+				if (session.payment_status === "paid") {
+					console.log(`📝 Attempting to update booking ID: ${bookingId} to paid status`);
+
+					try {
+						await updateBookingPaymentStatus(bookingId, {
+							paymentStatus: "paid",
+							stripeSessionId: session.id,
+							status: "confirmed",
+						});
+						console.log(`✅ Successfully updated booking ${bookingId} to paid status`);
+					} catch (error: any) {
+						console.error(`❌ Failed to update booking ${bookingId}:`, error.message);
+						console.error("Full error:", error);
+						// Don't throw - we still want to return 200 to Stripe
+					}
+				} else {
+					console.log(`⏳ Payment status is '${session.payment_status}', not updating booking yet. Will wait for async_payment_succeeded if needed.`);
+				}
+				break;
+			}
+
+			case "checkout.session.async_payment_succeeded": {
+				const session = event.data.object as Stripe.Checkout.Session;
+				console.log("✅ Async payment succeeded:", session.id);
+				console.log("Session metadata:", JSON.stringify(session.metadata, null, 2));
+
+				let bookingId = session.metadata?.bookingId;
+				if (!bookingId) {
+					console.error("❌ No bookingId in session metadata");
+					break;
+				}
+
+				// Ensure bookingId is a string
+				bookingId = String(bookingId).trim();
+				if (!bookingId || bookingId === "undefined" || bookingId === "null") {
+					console.error(`❌ Invalid bookingId: ${session.metadata?.bookingId}`);
+					break;
+				}
+
+				console.log(`📝 Attempting to update booking ID: ${bookingId} to paid status (async payment)`);
+
 				try {
 					await updateBookingPaymentStatus(bookingId, {
 						paymentStatus: "paid",
 						stripeSessionId: session.id,
 						status: "confirmed",
 					});
-					console.log(`✅ Successfully updated booking ${bookingId} to paid status`);
+					console.log(`✅ Successfully updated booking ${bookingId} to paid status (async payment)`);
 				} catch (error: any) {
 					console.error(`❌ Failed to update booking ${bookingId}:`, error.message);
+					console.error("Full error:", error);
 					// Don't throw - we still want to return 200 to Stripe
+				}
+				break;
+			}
+
+			case "checkout.session.async_payment_failed": {
+				const session = event.data.object as Stripe.Checkout.Session;
+				console.log("❌ Async payment failed:", session.id);
+
+				let bookingId = session.metadata?.bookingId;
+				if (bookingId) {
+					bookingId = String(bookingId).trim();
+					if (bookingId && bookingId !== "undefined" && bookingId !== "null") {
+						try {
+							await updateBookingPaymentStatus(bookingId, {
+								paymentStatus: "failed",
+								stripeSessionId: session.id,
+							});
+							console.log(`⏰ Updated booking ${bookingId} to failed status (async payment failed)`);
+						} catch (error: any) {
+							console.error(`❌ Failed to update booking ${bookingId}:`, error.message);
+						}
+					}
 				}
 				break;
 			}
@@ -79,13 +150,20 @@ export async function POST(request: NextRequest) {
 				const session = event.data.object as Stripe.Checkout.Session;
 				console.log("⏰ Checkout session expired:", session.id);
 
-				const bookingId = session.metadata?.bookingId;
+				let bookingId = session.metadata?.bookingId;
 				if (bookingId) {
-					await updateBookingPaymentStatus(bookingId, {
-						paymentStatus: "failed",
-						stripeSessionId: session.id,
-					});
-					console.log(`⏰ Updated booking ${bookingId} to failed status (expired)`);
+					bookingId = String(bookingId).trim();
+					if (bookingId && bookingId !== "undefined" && bookingId !== "null") {
+						try {
+							await updateBookingPaymentStatus(bookingId, {
+								paymentStatus: "failed",
+								stripeSessionId: session.id,
+							});
+							console.log(`⏰ Updated booking ${bookingId} to failed status (expired)`);
+						} catch (error: any) {
+							console.error(`❌ Failed to update booking ${bookingId}:`, error.message);
+						}
+					}
 				}
 				break;
 			}
@@ -152,13 +230,35 @@ async function updateBookingPaymentStatus(
 		console.log(`📡 Strapi API response status: ${response.status} ${response.statusText}`);
 
 		if (!response.ok) {
-			const errorData = await response.json();
+			const responseText = await response.text();
+			let errorData;
+			try {
+				errorData = JSON.parse(responseText);
+			} catch (e) {
+				// Response is not JSON
+				console.error(`❌ Strapi API error response (non-JSON):`, responseText);
+				throw new Error(`Failed to update booking: ${response.status} ${response.statusText}`);
+			}
 			console.error(`❌ Strapi API error response:`, JSON.stringify(errorData, null, 2));
-			throw new Error(`Failed to update booking: ${errorData.error?.message || response.statusText}`);
+			throw new Error(`Failed to update booking: ${errorData.error?.message || errorData.message || response.statusText}`);
 		}
 
-		const result = await response.json();
+		const responseText = await response.text();
+		let result;
+		try {
+			result = JSON.parse(responseText);
+		} catch (e) {
+			console.error(`❌ Strapi API response is not valid JSON:`, responseText);
+			throw new Error("Invalid JSON response from Strapi API");
+		}
+
 		console.log(`✅ Strapi API success:`, JSON.stringify(result, null, 2));
+
+		// Verify the update was successful by checking the response
+		if (result.data?.paymentStatus !== updates.paymentStatus) {
+			console.warn(`⚠️ Warning: Payment status might not have been updated correctly. Expected: ${updates.paymentStatus}, Got: ${result.data?.paymentStatus}`);
+		}
+
 		return result;
 	} catch (error: any) {
 		console.error("❌ Error updating booking payment status:", error);
