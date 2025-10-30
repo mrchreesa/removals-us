@@ -16,54 +16,58 @@ export async function POST(request: NextRequest) {
 			return NextResponse.json({ success: false, error: "Server configuration error" }, { status: 500 });
 		}
 
-	// Make request to Strapi
-	const strapiEndpoint = `${strapiUrl}/api/bookings`;
-	console.log("🎯 Calling Strapi endpoint:", strapiEndpoint);
-	console.log("📤 Request body:", JSON.stringify({ data: bookingData }, null, 2));
+		// Make request to Strapi
+		const strapiEndpoint = `${strapiUrl}/api/bookings`;
+		console.log("🎯 Calling Strapi endpoint:", strapiEndpoint);
+		console.log("📤 Request body:", JSON.stringify({ data: bookingData }, null, 2));
 
-	const response = await fetch(strapiEndpoint, {
-		method: "POST",
-		headers: {
-			"Content-Type": "application/json",
-			"Authorization": `Bearer ${strapiToken}`,
-		},
-		body: JSON.stringify({ data: bookingData }),
-	});
+		const response = await fetch(strapiEndpoint, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"Authorization": `Bearer ${strapiToken}`,
+			},
+			body: JSON.stringify({ data: bookingData }),
+		});
 
-	console.log("📡 Strapi response status:", response.status, response.statusText);
+		console.log("📡 Strapi response status:", response.status, response.statusText);
 
-	if (!response.ok) {
-		// Try to parse as JSON, but handle plain text responses too
-		const responseText = await response.text();
-		console.error("❌ Strapi API error response (raw):", responseText);
-		console.error("Request data was:", JSON.stringify(bookingData, null, 2));
+		if (!response.ok) {
+			// Try to parse as JSON, but handle plain text responses too
+			const responseText = await response.text();
+			console.error("❌ Strapi API error response (raw):", responseText);
+			console.error("Request data was:", JSON.stringify(bookingData, null, 2));
 
-		let errorData;
-		try {
-			errorData = JSON.parse(responseText);
-		} catch (e) {
-			// Response is not JSON (probably HTML or plain text "Not Found")
+			let errorData;
+			try {
+				errorData = JSON.parse(responseText);
+			} catch (e) {
+				// Response is not JSON (probably HTML or plain text "Not Found")
+				return NextResponse.json(
+					{
+						success: false,
+						error: `Strapi API error: ${response.status} ${response.statusText}`,
+						details: { rawResponse: responseText, endpoint: strapiEndpoint },
+					},
+					{ status: response.status }
+				);
+			}
+
 			return NextResponse.json(
 				{
 					success: false,
-					error: `Strapi API error: ${response.status} ${response.statusText}`,
-					details: { rawResponse: responseText, endpoint: strapiEndpoint },
+					error: errorData.error?.message || errorData.message || "Failed to create booking",
+					details: errorData,
 				},
 				{ status: response.status }
 			);
 		}
 
-		return NextResponse.json(
-			{
-				success: false,
-				error: errorData.error?.message || errorData.message || "Failed to create booking",
-				details: errorData,
-			},
-			{ status: response.status }
-		);
-	}
-
 		const result = await response.json();
+		try {
+			console.log("✅ Booking created in Strapi:", JSON.stringify(result, null, 2));
+			console.log("➡️ Using booking id:", result?.data?.id);
+		} catch {}
 		return NextResponse.json({ success: true, data: result.data });
 	} catch (error: any) {
 		console.error("Error creating booking:", error);

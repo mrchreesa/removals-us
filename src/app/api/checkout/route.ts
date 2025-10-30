@@ -21,6 +21,7 @@ export async function POST(request: NextRequest) {
 		}
 
 		const body = await request.json();
+		console.log("📥 Checkout request body:", JSON.stringify(body, null, 2));
 		// Expect shape: { lineItems: [{ name, amount, quantity, description? }], metadata?, mode?, customer_email? }
 		// amount expected in smallest currency unit (e.g., pence)
 
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
 		}
 
 		const origin = request.headers.get("origin") || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001";
+		console.log("🌐 Checkout origin:", origin);
 
 		const session = await stripe.checkout.sessions.create({
 			mode,
@@ -51,6 +53,8 @@ export async function POST(request: NextRequest) {
 			metadata: metadata || {},
 			customer_email,
 		});
+
+		console.log("✅ Stripe session created:", session.id, "metadata:", session.metadata);
 
 		return NextResponse.json({ url: session.url }, { status: 200 });
 	} catch (err: any) {
