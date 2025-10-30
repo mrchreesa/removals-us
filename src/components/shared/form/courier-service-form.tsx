@@ -13,26 +13,10 @@ interface SelectedItem {
 	category: string;
 	item: string;
 	quantity: number;
-	dimensions?: {
-		width: number;
-		height: number;
-		depth: number;
-		unit: string;
-	};
-	weight?: {
-		value: number;
-		unit: string;
-	};
 }
 
 interface CustomItemModal {
 	name: string;
-	width: string;
-	height: string;
-	depth: string;
-	dimensionUnit: string;
-	weight: string;
-	weightUnit: string;
 	quantity: number;
 }
 
@@ -129,12 +113,6 @@ const CourierServiceForm: React.FC = () => {
 	} = useForm<CustomItemModal>({
 		defaultValues: {
 			name: "",
-			width: "",
-			height: "",
-			depth: "",
-			dimensionUnit: "cm",
-			weight: "",
-			weightUnit: "kg",
 			quantity: 1,
 		},
 	});
@@ -437,21 +415,6 @@ const CourierServiceForm: React.FC = () => {
 			category: "Custom",
 			item: data.name,
 			quantity: data.quantity,
-			dimensions:
-				data.width && data.height && data.depth
-					? {
-							width: parseFloat(data.width),
-							height: parseFloat(data.height),
-							depth: parseFloat(data.depth),
-							unit: data.dimensionUnit,
-					  }
-					: undefined,
-			weight: data.weight
-				? {
-						value: parseFloat(data.weight),
-						unit: data.weightUnit,
-				  }
-				: undefined,
 		};
 
 		setSelectedItems([...selectedItems, newItem]);
@@ -1354,49 +1317,6 @@ const CourierServiceForm: React.FC = () => {
 									<div>
 										<label className="block text-sm font-medium text-gray-700 mb-2">Quantity</label>
 										<Controller name="quantity" control={customItemControl} rules={{ required: "Quantity is required", min: 1 }} render={({ field }) => <input {...field} type="number" min="1" className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onChange={(e) => field.onChange(parseInt(e.target.value) || 1)} />} />
-									</div>
-								</div>
-
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-2">Estimated Dimensions</label>
-									<div className="grid grid-cols-4 gap-2">
-										<Controller name="width" control={customItemControl} render={({ field }) => <input {...field} type="number" min="0" step="0.1" className="w-full px-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Width" />} />
-										<Controller name="height" control={customItemControl} render={({ field }) => <input {...field} type="number" min="0" step="0.1" className="w-full px-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Height" />} />
-										<Controller name="depth" control={customItemControl} render={({ field }) => <input {...field} type="number" min="0" step="0.1" className="w-full px-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Depth" />} />
-										<Controller
-											name="dimensionUnit"
-											control={customItemControl}
-											render={({ field }) => (
-												<select {...field} className="w-full px-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-													<option value="cm">cm</option>
-													<option value="m">m</option>
-													<option value="in">in</option>
-													<option value="ft">ft</option>
-												</select>
-											)}
-										/>
-									</div>
-								</div>
-
-								<div>
-									<div className="flex items-center justify-between mb-2">
-										<label className="block text-sm font-medium text-gray-700">Estimated Weight</label>
-									</div>
-									<p className="text-sm text-gray-500 mb-3">If unsure, use your own weight to help you estimate!</p>
-									<div className="grid grid-cols-2 gap-4">
-										<Controller name="weight" control={customItemControl} render={({ field }) => <input {...field} type="number" min="0" step="0.1" className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Estimated Weight" />} />
-										<Controller
-											name="weightUnit"
-											control={customItemControl}
-											render={({ field }) => (
-												<select {...field} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-													<option value="kg">kg</option>
-													<option value="g">g</option>
-													<option value="lb">lb</option>
-													<option value="oz">oz</option>
-												</select>
-											)}
-										/>
 									</div>
 								</div>
 
