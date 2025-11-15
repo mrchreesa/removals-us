@@ -147,6 +147,21 @@ export default function AdminBookingsPage() {
 		return serviceType === "courier" ? "bg-purple-100 text-purple-800 border-purple-300" : "bg-indigo-100 text-indigo-800 border-indigo-300";
 	};
 
+	const getPaymentStatusColor = (paymentStatus?: string) => {
+		switch (paymentStatus) {
+			case "paid":
+				return "bg-green-100 text-green-800 border-green-300";
+			case "unpaid":
+				return "bg-gray-100 text-gray-800 border-gray-300";
+			case "failed":
+				return "bg-red-100 text-red-800 border-red-300";
+			case "refunded":
+				return "bg-orange-100 text-orange-800 border-orange-300";
+			default:
+				return "bg-gray-100 text-gray-600 border-gray-300";
+		}
+	};
+
 	if (loading) {
 		return (
 			<div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -262,6 +277,7 @@ export default function AdminBookingsPage() {
 										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
 										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Route</th>
 										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment</th>
 										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
 										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
 									</tr>
@@ -289,6 +305,9 @@ export default function AdminBookingsPage() {
 											</td>
 											<td className="px-6 py-4 whitespace-nowrap">
 												<span className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full border ${getStatusColor(booking.status)}`}>{booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}</span>
+											</td>
+											<td className="px-6 py-4 whitespace-nowrap">
+												<span className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full border ${getPaymentStatusColor((booking as any).paymentStatus)}`}>{(booking as any).paymentStatus ? (booking as any).paymentStatus.charAt(0).toUpperCase() + (booking as any).paymentStatus.slice(1) : "Unpaid"}</span>
 											</td>
 											<td className="px-6 py-4 whitespace-nowrap">
 												<div className="text-sm font-medium text-gray-900">£{booking.totalAmount.toFixed(2)}</div>
@@ -353,6 +372,51 @@ export default function AdminBookingsPage() {
 									<div>
 										<p className="text-sm text-gray-500">Service Type</p>
 										<p className="text-sm font-medium text-gray-900">{selectedBooking.serviceType === "courier" ? "Courier" : "Home Removals"}</p>
+									</div>
+								</div>
+							</div>
+
+							{/* Payment Information */}
+							<div>
+								<h3 className="text-lg font-semibold text-gray-900 mb-3">Payment Information</h3>
+								<div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+									<div className="grid grid-cols-2 gap-4">
+										<div>
+											<p className="text-sm text-gray-500">Payment Status</p>
+											<span className={`inline-block mt-1 px-3 py-1 text-xs font-semibold rounded-full border ${getPaymentStatusColor((selectedBooking as any).paymentStatus)}`}>{(selectedBooking as any).paymentStatus ? (selectedBooking as any).paymentStatus.charAt(0).toUpperCase() + (selectedBooking as any).paymentStatus.slice(1) : "Unpaid"}</span>
+										</div>
+										{(selectedBooking as any).paymentIntentId && (
+											<div>
+												<p className="text-sm text-gray-500">Payment Intent ID</p>
+												<p className="text-xs font-mono text-gray-900 mt-1">{(selectedBooking as any).paymentIntentId}</p>
+											</div>
+										)}
+										{(selectedBooking as any).stripeSessionId && (
+											<div>
+												<p className="text-sm text-gray-500">Stripe Session ID</p>
+												<p className="text-xs font-mono text-gray-900 mt-1">{(selectedBooking as any).stripeSessionId}</p>
+											</div>
+										)}
+										{(selectedBooking as any).amountPaid !== undefined && (
+											<div>
+												<p className="text-sm text-gray-500">Amount Paid</p>
+												<p className="text-sm font-medium text-gray-900 mt-1">
+													£{(selectedBooking as any).amountPaid.toFixed(2)} {(selectedBooking as any).currency?.toUpperCase()}
+												</p>
+											</div>
+										)}
+										{(selectedBooking as any).paidAt && (
+											<div>
+												<p className="text-sm text-gray-500">Paid At</p>
+												<p className="text-sm font-medium text-gray-900 mt-1">{formatDateTime((selectedBooking as any).paidAt.toString())}</p>
+											</div>
+										)}
+										{(selectedBooking as any).paymentFailureReason && (
+											<div className="col-span-2">
+												<p className="text-sm text-gray-500">Failure Reason</p>
+												<p className="text-sm text-red-600 mt-1">{(selectedBooking as any).paymentFailureReason}</p>
+											</div>
+										)}
 									</div>
 								</div>
 							</div>

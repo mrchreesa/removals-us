@@ -31,6 +31,13 @@ export interface CourierBooking {
 		additionalHelpCharge?: number;
 	};
 	status: "pending" | "confirmed" | "completed" | "cancelled";
+	paymentStatus?: "unpaid" | "paid" | "failed" | "refunded";
+	paymentIntentId?: string;
+	stripeSessionId?: string;
+	amountPaid?: number;
+	currency?: string;
+	paidAt?: Date;
+	paymentFailureReason?: string;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -68,6 +75,13 @@ export interface RemovalBooking {
 		distanceCharge?: number;
 	};
 	status: "pending" | "confirmed" | "completed" | "cancelled";
+	paymentStatus?: "unpaid" | "paid" | "failed" | "refunded";
+	paymentIntentId?: string;
+	stripeSessionId?: string;
+	amountPaid?: number;
+	currency?: string;
+	paidAt?: Date;
+	paymentFailureReason?: string;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -339,6 +353,45 @@ class MongoDBBookingService {
 		} catch (error: any) {
 			console.error("Error updating booking status in MongoDB:", error);
 			return { success: false, error: error.message || "An error occurred while updating the booking" };
+		}
+	}
+
+	/**
+	 * Update booking payment details
+	 */
+	async updateBookingPaymentDetails(
+		id: string,
+		paymentDetails: {
+			paymentStatus?: "unpaid" | "paid" | "failed" | "refunded";
+			paymentIntentId?: string;
+			stripeSessionId?: string;
+			amountPaid?: number;
+			currency?: string;
+			paidAt?: Date;
+			paymentFailureReason?: string;
+		}
+	): Promise<{ success: boolean; data?: any; error?: string }> {
+		try {
+			const db = await getDatabase();
+			const collection = db.collection(this.collectionName);
+
+			const updateData: any = {
+				...paymentDetails,
+				updatedAt: new Date(),
+			};
+
+			const result = await collection.updateOne({ _id: new ObjectId(id) }, { $set: updateData });
+
+			if (result.matchedCount === 0) {
+				return { success: false, error: "Booking not found" };
+			}
+
+			const updatedBooking = await collection.findOne({ _id: new ObjectId(id) });
+
+			return { success: true, data: updatedBooking };
+		} catch (error: any) {
+			console.error("Error updating booking payment details in MongoDB:", error);
+			return { success: false, error: error.message || "An error occurred while updating payment details" };
 		}
 	}
 
