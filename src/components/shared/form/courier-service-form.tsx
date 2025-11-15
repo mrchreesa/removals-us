@@ -123,33 +123,55 @@ const CourierServiceForm: React.FC = () => {
 		return pricingItem ? pricingItem["Price (ex VAT)"] : 0;
 	};
 
-	// Calculate total price for an item with distance-based discounting
-	// Under 30 miles: after 1st item, remaining are half price (excluding boxes). 30+ miles or unknown distance: no discount
-	const calculateItemTotal = (selectedItem: SelectedItem): number => {
-		const basePrice = getItemPrice(selectedItem.item);
-		const quantity = selectedItem.quantity;
-		const isBox = selectedItem.category.toLowerCase().includes("box") || selectedItem.item.toLowerCase().includes("box");
+	// Calculate total prices for all items with global first-item discount
+	// Under 30 miles: only the FIRST item across ALL items is full price, rest are 50% off (excluding boxes)
+	// 30+ miles or unknown distance: no discount
+	const calculateAllItemTotals = (): Array<{ item: SelectedItem; total: number }> => {
 		const distance = locationState.routeDistance;
 		const applyUnderThirtyDiscount = typeof distance === "number" && distance > 0 && distance < 30;
 
-		// Boxes are never discounted
-		if (isBox) {
-			return basePrice * quantity;
-		}
+		let firstNonBoxItemProcessed = false;
+		const results: Array<{ item: SelectedItem; total: number }> = [];
 
-		// Apply discount only if distance is known and under 30 miles
-		if (applyUnderThirtyDiscount) {
-			if (quantity <= 1) {
-				return basePrice * quantity;
+		for (const selectedItem of selectedItems) {
+			const basePrice = getItemPrice(selectedItem.item);
+			const quantity = selectedItem.quantity;
+			const isBox = selectedItem.category.toLowerCase().includes("box") || selectedItem.item.toLowerCase().includes("box");
+
+			let total = 0;
+
+			// Boxes are never discounted
+			if (isBox) {
+				total = basePrice * quantity;
+			} else if (applyUnderThirtyDiscount) {
+				// Apply global first-item discount
+				if (!firstNonBoxItemProcessed) {
+					// First non-box item: 1 at full price, rest at 50%
+					const firstItemPrice = basePrice;
+					const remainingItems = quantity - 1;
+					const remainingPrice = (basePrice / 2) * remainingItems;
+					total = firstItemPrice + remainingPrice;
+					firstNonBoxItemProcessed = true;
+				} else {
+					// All subsequent non-box items: all at 50%
+					total = (basePrice / 2) * quantity;
+				}
+			} else {
+				// 30+ miles or unknown distance: no discount
+				total = basePrice * quantity;
 			}
-			const firstItemTotal = basePrice; // first item at full price
-			const remainingItems = quantity - 1;
-			const remainingTotal = (basePrice / 2) * remainingItems; // remaining at 50%
-			return firstItemTotal + remainingTotal;
+
+			results.push({ item: selectedItem, total });
 		}
 
-		// 30+ miles or unknown distance: no discount
-		return basePrice * quantity;
+		return results;
+	};
+
+	// Helper function to get individual item total from the global calculation
+	const getItemTotal = (selectedItem: SelectedItem): number => {
+		const allTotals = calculateAllItemTotals();
+		const found = allTotals.find((result) => result.item.category === selectedItem.category && result.item.item === selectedItem.item);
+		return found ? found.total : 0;
 	};
 
 	// Get floor percentage based on floor value and lift availability
@@ -201,9 +223,8 @@ const CourierServiceForm: React.FC = () => {
 		const percentageCharge = (chargeableDistance / 10) * 10;
 
 		// Calculate base subtotal (items + floor charges)
-		const baseSubtotal = selectedItems.reduce((total, item) => {
-			return total + calculateItemTotal(item);
-		}, 0);
+		const allItemTotals = calculateAllItemTotals();
+		const baseSubtotal = allItemTotals.reduce((total, result) => total + result.total, 0);
 
 		const pickupFloor = watch("pickupFloor") || "Ground";
 		const deliveryFloor = watch("deliveryFloor") || "Ground";
@@ -237,9 +258,8 @@ const CourierServiceForm: React.FC = () => {
 		tomorrow.setDate(tomorrow.getDate() + 1);
 
 		// Calculate base subtotal (items + floor charges + distance + parking)
-		const baseSubtotal = selectedItems.reduce((total, item) => {
-			return total + calculateItemTotal(item);
-		}, 0);
+		const allItemTotals = calculateAllItemTotals();
+		const baseSubtotal = allItemTotals.reduce((total, result) => total + result.total, 0);
 
 		const pickupFloor = watch("pickupFloor") || "Ground";
 		const deliveryFloor = watch("deliveryFloor") || "Ground";
@@ -284,9 +304,8 @@ const CourierServiceForm: React.FC = () => {
 		}
 
 		// Calculate base subtotal (items + floor charges + distance + parking + date surcharge)
-		const baseSubtotal = selectedItems.reduce((total, item) => {
-			return total + calculateItemTotal(item);
-		}, 0);
+		const allItemTotals = calculateAllItemTotals();
+		const baseSubtotal = allItemTotals.reduce((total, result) => total + result.total, 0);
 
 		const pickupFloor = watch("pickupFloor") || "Ground";
 		const deliveryFloor = watch("deliveryFloor") || "Ground";
@@ -307,9 +326,8 @@ const CourierServiceForm: React.FC = () => {
 
 	const calculateSubtotal = (): number => {
 		// Calculate base subtotal from items with quantity-based pricing
-		const baseSubtotal = selectedItems.reduce((total, item) => {
-			return total + calculateItemTotal(item);
-		}, 0);
+		const allItemTotals = calculateAllItemTotals();
+		const baseSubtotal = allItemTotals.reduce((total, result) => total + result.total, 0);
 
 		// Get current floor values and lift availability
 		const pickupFloor = watch("pickupFloor") || "Ground";
@@ -433,9 +451,8 @@ const CourierServiceForm: React.FC = () => {
 
 		try {
 			// Calculate all pricing components
-			const itemsSubtotal = selectedItems.reduce((total, item) => {
-				return total + calculateItemTotal(item);
-			}, 0);
+			const allItemTotals = calculateAllItemTotals();
+			const itemsSubtotal = allItemTotals.reduce((total, result) => total + result.total, 0);
 
 			const pickupFloor = data.pickupFloor || "Ground";
 			const deliveryFloor = data.deliveryFloor || "Ground";
@@ -490,11 +507,10 @@ const CourierServiceForm: React.FC = () => {
 					const serviceDescription = `Pickup: ${data.pickupLocation}\n Delivery: ${data.deliveryLocation}`;
 
 					// Add individual items
-					selectedItems.forEach((item) => {
-						const itemPrice = calculateItemTotal(item);
+					allItemTotals.forEach(({ item, total }) => {
 						stripeLineItems.push({
 							name: `${item.item} (${item.category})`,
-							amount: Math.round(itemPrice * 100), // pence
+							amount: Math.round(total * 100), // pence
 							quantity: item.quantity,
 							description: serviceDescription,
 						});
@@ -801,42 +817,40 @@ const CourierServiceForm: React.FC = () => {
 									) : (
 										<>
 											<div className="selected-items-list">
-												{selectedItems.map((selectedItem, index) => {
-													const itemTotal = calculateItemTotal(selectedItem);
-													return (
-														<div key={index} className="selected-item w-full flex items-center justify-between">
-															<h6 className="item-name flex-1">{selectedItem.item}</h6>
-															<div className="flex items-center justify-between">
-																<div className="quantity-controls">
-																	<button type="button" className="qty-btn" onClick={() => updateQuantity(index, selectedItem.quantity - 1)}>
-																		<FiMinus />
-																	</button>
-																	<span className="quantity">{selectedItem.quantity}</span>
-																	<button type="button" className="qty-btn" onClick={() => updateQuantity(index, selectedItem.quantity + 1)}>
-																		<FiPlus />
-																	</button>
+												{(() => {
+													const allItemTotals = calculateAllItemTotals();
+													return selectedItems.map((selectedItem, index) => {
+														const itemTotalData = allItemTotals.find((result) => result.item.category === selectedItem.category && result.item.item === selectedItem.item);
+														return (
+															<div key={index} className="selected-item w-full flex items-center justify-between">
+																<h6 className="item-name flex-1">{selectedItem.item}</h6>
+																<div className="flex items-center justify-between">
+																	<div className="quantity-controls">
+																		<button type="button" className="qty-btn" onClick={() => updateQuantity(index, selectedItem.quantity - 1)}>
+																			<FiMinus />
+																		</button>
+																		<span className="quantity">{selectedItem.quantity}</span>
+																		<button type="button" className="qty-btn" onClick={() => updateQuantity(index, selectedItem.quantity + 1)}>
+																			<FiPlus />
+																		</button>
+																	</div>
 																</div>
 															</div>
-														</div>
-													);
-												})}
+														);
+													});
+												})()}
 											</div>
 
 											<div className="sidebar-footer">
 												{(() => {
 													const distance = locationState.routeDistance || 0;
 													const discountApplied = distance > 0 && distance < 30;
+													const allItemTotals = calculateAllItemTotals();
+													const subtotal = allItemTotals.reduce((total, result) => total + result.total, 0);
 													return (
 														<div className="subtotal-row">
 															<span className="subtotal-label">Subtotal</span>
-															<span className="subtotal-amount">
-																£
-																{selectedItems
-																	.reduce((total, item) => {
-																		return total + calculateItemTotal(item);
-																	}, 0)
-																	.toFixed(2)}
-															</span>
+															<span className="subtotal-amount">£{subtotal.toFixed(2)}</span>
 														</div>
 													);
 												})()}
@@ -1121,20 +1135,24 @@ const CourierServiceForm: React.FC = () => {
 									</div>
 
 									<div className="selected-items-list max-h-96 overflow-y-auto">
-										{selectedItems.map((selectedItem, index) => {
-											const itemTotal = calculateItemTotal(selectedItem);
-											return (
-												<div key={index} className="selected-item">
-													<div className="flex items-start justify-between mb-1 ml-1">
-														<h6 className="item-name flex-1 text-sm">{selectedItem.item}</h6>
-														<span className="text-sm font-semibold text-gray-700">£{itemTotal.toFixed(2)}</span>
+										{(() => {
+											const allItemTotals = calculateAllItemTotals();
+											return selectedItems.map((selectedItem, index) => {
+												const itemTotalData = allItemTotals.find((result) => result.item.category === selectedItem.category && result.item.item === selectedItem.item);
+												const itemTotal = itemTotalData ? itemTotalData.total : 0;
+												return (
+													<div key={index} className="selected-item">
+														<div className="flex items-start justify-between mb-1 ml-1">
+															<h6 className="item-name flex-1 text-sm">{selectedItem.item}</h6>
+															<span className="text-sm font-semibold text-gray-700">£{itemTotal.toFixed(2)}</span>
+														</div>
+														<div className="flex items-center justify-between">
+															<span className="text-xs text-gray-500">Qty: {selectedItem.quantity}</span>
+														</div>
 													</div>
-													<div className="flex items-center justify-between">
-														<span className="text-xs text-gray-500">Qty: {selectedItem.quantity}</span>
-													</div>
-												</div>
-											);
-										})}
+												);
+											});
+										})()}
 									</div>
 
 									<div className="sidebar-footer">
@@ -1144,11 +1162,10 @@ const CourierServiceForm: React.FC = () => {
 												<span className="font-medium">Items Subtotal</span>
 												<span className="font-medium">
 													£
-													{selectedItems
-														.reduce((total, item) => {
-															return total + calculateItemTotal(item);
-														}, 0)
-														.toFixed(2)}
+													{(() => {
+														const allItemTotals = calculateAllItemTotals();
+														return allItemTotals.reduce((total, result) => total + result.total, 0).toFixed(2);
+													})()}
 												</span>
 											</div>
 										</div>
@@ -1164,9 +1181,8 @@ const CourierServiceForm: React.FC = () => {
 										)}
 										{/* Floor charges if applicable */}
 										{(() => {
-											const baseSubtotal = selectedItems.reduce((total, item) => {
-												return total + calculateItemTotal(item);
-											}, 0);
+											const allItemTotals = calculateAllItemTotals();
+											const baseSubtotal = allItemTotals.reduce((total, result) => total + result.total, 0);
 											const pickupFloor = watch("pickupFloor") || "Ground";
 											const deliveryFloor = watch("deliveryFloor") || "Ground";
 											const pickupLiftAvailable = watch("pickupLiftAvailable") || false;
