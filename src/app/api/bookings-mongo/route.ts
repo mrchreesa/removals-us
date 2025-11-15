@@ -5,13 +5,13 @@ export async function POST(request: NextRequest) {
 	try {
 		const bookingData = await request.json();
 
-		console.log("📥 Received booking request for MongoDB:", JSON.stringify(bookingData, null, 2));
+		// console.log("📥 Received booking request for MongoDB:", JSON.stringify(bookingData, null, 2));
 
 		// Validate required environment variables
 		const mongoUrl = process.env.MONGODB_URL;
 
-		console.log("🔧 Environment check:");
-		console.log("  - MONGODB_URL:", mongoUrl ? "✓ Configured" : "❌ MISSING");
+		// console.log("🔧 Environment check:");
+		// console.log("  - MONGODB_URL:", mongoUrl ? "✓ Configured" : "❌ MISSING");
 
 		if (!mongoUrl) {
 			return NextResponse.json({ success: false, error: "Server configuration error: MONGODB_URL not set" }, { status: 500 });
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
 			return NextResponse.json({ success: false, error: result.error }, { status: 500 });
 		}
 
-		console.log("✅ Booking created successfully in MongoDB:", result.data?.id);
+		// console.log("✅ Booking created successfully in MongoDB:", result.data?.id);
 		return NextResponse.json({ success: true, data: result.data });
 	} catch (error: any) {
 		console.error("❌ Error creating booking in MongoDB:", error);
@@ -114,7 +114,7 @@ export async function PATCH(request: NextRequest) {
 			return NextResponse.json({ success: false, error: result.error }, { status: 404 });
 		}
 
-		console.log("✅ Booking status updated:", id, "->", status);
+		// console.log("✅ Booking status updated:", id, "->", status);
 		return NextResponse.json({ success: true, data: result.data });
 	} catch (error: any) {
 		console.error("❌ Error updating booking in MongoDB:", error);
