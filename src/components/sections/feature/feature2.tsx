@@ -101,17 +101,17 @@ function Feature2({}) {
 	const apiKey = process.env.NEXT_PUBLIC_MAPS_API_KEY || process.env.MAPS_API_KEY || "";
 
 	return (
-		<div className="feature-area feat-2">
-			<div className="container">
-				<div className="feature-wrap">
-					<div className="row gx-0">
+		<div className="feature-area feat-2 overflow-visible">
+			<div className="container overflow-visible">
+				<div className="feature-wrap overflow-visible">
+					<div className="row gx-0 overflow-visible">
 						{/* Address Lookup Section */}
-						<div className="md:row mt-20 md:mt-8">
-							<div className="col-12">
-								<div className="bg-gray-50 p-8 rounded-2xl shadow-lg">
+						<div className="md:row mt-20 md:mt-8 overflow-visible">
+							<div className="col-12 overflow-visible">
+								<div className="bg-gray-50 p-8 rounded-2xl shadow-lg overflow-visible">
 									<h3 className="text-2xl font-bold text-center pb-4 text-gray-800">Get Your Quote</h3>
 
-									<div className="flex flex-col lg:flex-row gap-6 items-center">
+									<div className="flex flex-col lg:flex-row gap-6 items-center overflow-visible">
 										{/* Pickup Address */}
 										<AddressInput
 											value={pickupAddress}

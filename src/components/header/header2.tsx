@@ -18,14 +18,15 @@ export default function Header2({}: props) {
 								<HeaderLogo src="/img/logo.png" />
 								{/* Mobile Call Button - visible only on mobile */}
 								<a href="tel:02080905669" className="md:!hidden !flex items-center justify-center !text-gray-300 transition-colors" style={{ cursor: "pointer" }} aria-label="Call us">
-									<span className="text-md mr-1">Call Us</span>
+									<span className="text-md mr-1">Instant Quote</span>
 									<i className="las la-phone text-2xl" />
 								</a>
 								<NavMenu navMenuData={navMenuData} />
 								{/* <HeaderSearch /> */}
 								{/* Desktop Call Button - hidden on mobile */}
-								<a href="tel:02080905669" className="contact-info hidden lg:flex" style={{ cursor: "pointer" }}>
-									<i className="las la-phone" /> Call Us: <br />
+								<a href="tel:02080905669" className="contact-info hidden lg:flex transition-all duration-300 hover:scale-105 hover:opacity-80" style={{ cursor: "pointer" }}>
+									<i className="las la-phone -ml-8" /> Instant Quote
+									<br />
 									<span>020 8090 5669</span>
 								</a>
 							</div>

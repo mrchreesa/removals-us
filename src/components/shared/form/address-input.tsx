@@ -175,7 +175,7 @@ const AddressInput: React.FC<AddressInputProps> = ({ value, onChange, placeholde
 			{error && <p className={`text-red-500 text-sm mt-1 ${isLandingPage ? "ml-2" : ""}`}>{error}</p>}
 
 			{showSuggestions && suggestions.length > 0 && (
-				<div className={`absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto ${isLandingPage ? "border-gray-300" : "border-2 border-gray-200"}`}>
+				<div className={`absolute z-[9999] w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto ${isLandingPage ? "border-gray-300" : "border-2 border-gray-200"}`}>
 					{suggestions.map((suggestion, index) => (
 						<div key={index} onClick={() => handleAddressSelect(suggestion)} className="px-4 py-3 hover:bg-blue-50 cursor-pointer border-b last:border-b-0 transition-colors">
 							<div className="font-medium text-gray-900 flex items-center">

@@ -52,12 +52,10 @@ export const metadata: Metadata = {
 		site: "@fantasticmoves", // update with your real handle if available
 		title: "Fantastic Moves | Removals & Courier Service",
 		description: "Get the best UK removals & courier service. Fast, reliable, expertly managed. Book online with Fantastic Moves!",
-		images: [
-			"/img/logo.png", // Update if you have a better default social/banner image
-		],
+		images: ["/img/logo.png"],
 	},
 	icons: {
-		icon: "/img/breadcrumb/about.png",
+		icon: "/img/favicon.png",
 	},
 };
 
