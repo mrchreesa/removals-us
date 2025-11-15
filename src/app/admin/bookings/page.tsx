@@ -248,10 +248,8 @@ function AdminBookingsContent() {
 							<label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
 							<select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
 								<option value="all">All Statuses</option>
-								<option value="pending">Pending</option>
-								<option value="confirmed">Confirmed</option>
-								<option value="completed">Completed</option>
-								<option value="cancelled">Cancelled</option>
+								<option value="pending">Pending (Unpaid)</option>
+								<option value="confirmed">Confirmed (Paid)</option>
 							</select>
 						</div>
 						<div className="flex items-end">
@@ -326,11 +324,8 @@ function AdminBookingsContent() {
 												<div className="text-sm font-medium text-gray-900">£{booking.totalAmount.toFixed(2)}</div>
 											</td>
 											<td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-												<button onClick={() => setSelectedBooking(booking)} className="text-blue-600 hover:text-blue-900 mr-3">
+												<button onClick={() => setSelectedBooking(booking)} className="text-blue-600 hover:text-blue-900">
 													View
-												</button>
-												<button onClick={() => deleteBooking(booking._id)} className="text-red-600 hover:text-red-900">
-													Delete
 												</button>
 											</td>
 										</tr>
@@ -348,8 +343,10 @@ function AdminBookingsContent() {
 					<div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
 						<div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center">
 							<h2 className="text-2xl font-bold text-gray-900">Booking Details</h2>
-							<button onClick={() => setSelectedBooking(null)} className="text-gray-500 hover:text-gray-700 text-2xl">
-								×
+							<button onClick={() => setSelectedBooking(null)} className="text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full p-2 transition">
+								<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+								</svg>
 							</button>
 						</div>
 
@@ -358,7 +355,7 @@ function AdminBookingsContent() {
 							<div className="bg-gray-50 p-4 rounded-lg">
 								<label className="block text-sm font-medium text-gray-700 mb-2">Update Status</label>
 								<div className="flex gap-2">
-									{["pending", "confirmed", "completed", "cancelled"].map((status) => (
+									{["pending", "confirmed"].map((status) => (
 										<button key={status} onClick={() => updateBookingStatus(selectedBooking._id, status)} className={`px-4 py-2 rounded text-sm font-medium transition ${selectedBooking.status === status ? getStatusColor(status) + " border-2" : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"}`}>
 											{status.charAt(0).toUpperCase() + status.slice(1)}
 										</button>
@@ -371,48 +368,43 @@ function AdminBookingsContent() {
 								<h3 className="text-lg font-semibold text-gray-900 mb-3">Customer Information</h3>
 								<div className="grid grid-cols-2 gap-4">
 									<div>
-										<p className="text-sm text-gray-500">Name</p>
-										<p className="text-sm font-medium text-gray-900">{selectedBooking.name}</p>
+										<p className="text-sm !text-gray-500">Name</p>
+										<p className="text-sm font-medium !text-gray-900">{selectedBooking.name}</p>
 									</div>
 									<div>
-										<p className="text-sm text-gray-500">Email</p>
-										<p className="text-sm font-medium text-gray-900">{selectedBooking.email}</p>
+										<p className="text-sm !text-gray-500">Email</p>
+										<p className="text-sm font-medium !text-gray-900">{selectedBooking.email}</p>
 									</div>
 									<div>
-										<p className="text-sm text-gray-500">Phone</p>
-										<p className="text-sm font-medium text-gray-900">{selectedBooking.phone}</p>
+										<p className="text-sm !text-gray-500">Phone</p>
+										<p className="text-sm font-medium !text-gray-900">{selectedBooking.phone}</p>
 									</div>
 									<div>
-										<p className="text-sm text-gray-500">Service Type</p>
-										<p className="text-sm font-medium text-gray-900">{selectedBooking.serviceType === "courier" ? "Courier" : "Home Removals"}</p>
+										<p className="text-sm !text-gray-500">Service Type</p>
+										<p className="text-sm font-medium !text-gray-900">{selectedBooking.serviceType === "courier" ? "Courier" : "Home Removals"}</p>
 									</div>
 								</div>
 							</div>
 
 							{/* Payment Information */}
 							<div>
-								<h3 className="text-lg font-semibold text-gray-900 mb-3">Payment Information</h3>
+								<h3 className="text-lg font-semibold !text-gray-900 mb-3">Payment Information</h3>
 								<div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
 									<div className="grid grid-cols-2 gap-4">
 										<div>
-											<p className="text-sm text-gray-500">Payment Status</p>
+											<p className="text-sm !text-gray-500">Payment Status</p>
 											<span className={`inline-block mt-1 px-3 py-1 text-xs font-semibold rounded-full border ${getPaymentStatusColor((selectedBooking as any).paymentStatus)}`}>{(selectedBooking as any).paymentStatus ? (selectedBooking as any).paymentStatus.charAt(0).toUpperCase() + (selectedBooking as any).paymentStatus.slice(1) : "Unpaid"}</span>
 										</div>
 										{(selectedBooking as any).paymentIntentId && (
 											<div>
-												<p className="text-sm text-gray-500">Payment Intent ID</p>
+												<p className="text-sm !text-gray-500">Payment Intent ID</p>
 												<p className="text-xs font-mono text-gray-900 mt-1">{(selectedBooking as any).paymentIntentId}</p>
 											</div>
 										)}
-										{(selectedBooking as any).stripeSessionId && (
-											<div>
-												<p className="text-sm text-gray-500">Stripe Session ID</p>
-												<p className="text-xs font-mono text-gray-900 mt-1">{(selectedBooking as any).stripeSessionId}</p>
-											</div>
-										)}
+
 										{(selectedBooking as any).amountPaid !== undefined && (
 											<div>
-												<p className="text-sm text-gray-500">Amount Paid</p>
+												<p className="text-sm !text-gray-500">Amount Paid</p>
 												<p className="text-sm font-medium text-gray-900 mt-1">
 													£{(selectedBooking as any).amountPaid.toFixed(2)} {(selectedBooking as any).currency?.toUpperCase()}
 												</p>
@@ -420,13 +412,19 @@ function AdminBookingsContent() {
 										)}
 										{(selectedBooking as any).paidAt && (
 											<div>
-												<p className="text-sm text-gray-500">Paid At</p>
+												<p className="text-sm !text-gray-500">Paid At</p>
 												<p className="text-sm font-medium text-gray-900 mt-1">{formatDateTime((selectedBooking as any).paidAt.toString())}</p>
+											</div>
+										)}
+										{(selectedBooking as any).stripeSessionId && (
+											<div>
+												<p className="text-sm !text-gray-500">Stripe Session ID</p>
+												<p className="text-xs font-mono text-gray-900 mt-1">{(selectedBooking as any).stripeSessionId}</p>
 											</div>
 										)}
 										{(selectedBooking as any).paymentFailureReason && (
 											<div className="col-span-2">
-												<p className="text-sm text-gray-500">Failure Reason</p>
+												<p className="text-sm !text-gray-500">Failure Reason</p>
 												<p className="text-sm text-red-600 mt-1">{(selectedBooking as any).paymentFailureReason}</p>
 											</div>
 										)}
@@ -436,42 +434,42 @@ function AdminBookingsContent() {
 
 							{/* Location Details */}
 							<div>
-								<h3 className="text-lg font-semibold text-gray-900 mb-3">Location Details</h3>
+								<h3 className="text-lg font-semibold !text-gray-900 mb-3">Location Details</h3>
 								<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 									<div className="space-y-2">
-										<p className="text-sm font-medium text-gray-700">Pickup</p>
-										<p className="text-sm text-gray-900">{selectedBooking.pickupLocation}</p>
-										<p className="text-sm text-gray-600">
+										<p className="text-sm font-medium !text-gray-700">Pickup</p>
+										<p className="text-sm !text-gray-900">{selectedBooking.pickupLocation}</p>
+										<p className="text-sm !text-gray-900">
 											Floor: {selectedBooking.pickupFloor} (Lift: {selectedBooking.pickupLiftAvailable ? "Yes" : "No"})
 										</p>
 									</div>
 									<div className="space-y-2">
-										<p className="text-sm font-medium text-gray-700">Delivery</p>
-										<p className="text-sm text-gray-900">{selectedBooking.deliveryLocation}</p>
-										<p className="text-sm text-gray-600">
+										<p className="text-sm font-medium !text-gray-700">Delivery</p>
+										<p className="text-sm !text-gray-900">{selectedBooking.deliveryLocation}</p>
+										<p className="text-sm !text-gray-900">
 											Floor: {selectedBooking.deliveryFloor} (Lift: {selectedBooking.deliveryLiftAvailable ? "Yes" : "No"})
 										</p>
 									</div>
 								</div>
-								{selectedBooking.routeDistance && <p className="text-sm text-gray-600 mt-2">Distance: {selectedBooking.routeDistance.toFixed(2)} miles</p>}
+								{selectedBooking.routeDistance && <p className="text-sm !text-gray-900 mt-2">Distance: {selectedBooking.routeDistance.toFixed(2)} miles</p>}
 							</div>
 
 							{/* Service-Specific Details */}
 							{selectedBooking.serviceType === "courier" ? (
 								<div>
-									<h3 className="text-lg font-semibold text-gray-900 mb-3">Courier Details</h3>
+									<h3 className="text-lg font-semibold !text-gray-900 mb-3">Courier Details</h3>
 									<div className="space-y-3">
 										<div>
-											<p className="text-sm text-gray-500">Moving Date & Time</p>
-											<p className="text-sm font-medium text-gray-900">
+											<p className="text-sm !text-gray-900">Moving Date & Time</p>
+											<p className="text-sm font-medium !text-gray-900">
 												{formatDate((selectedBooking as CourierBooking).movingDate)} - {(selectedBooking as CourierBooking).movingTime}
 											</p>
 										</div>
 										<div>
-											<p className="text-sm text-gray-500 mb-2">Items</p>
+											<p className="text-sm !text-gray-900 mb-2">Items</p>
 											<div className="space-y-1">
 												{(selectedBooking as CourierBooking).selectedItems.map((item, idx) => (
-													<div key={idx} className="text-sm bg-gray-50 px-3 py-2 rounded flex justify-between">
+													<div key={idx} className="text-sm bg-gray-50 !text-gray-900 px-3 py-2 rounded flex justify-between">
 														<span>
 															{item.category} - {item.item}
 														</span>
@@ -482,12 +480,12 @@ function AdminBookingsContent() {
 										</div>
 										<div className="grid grid-cols-2 gap-4">
 											<div>
-												<p className="text-sm text-gray-500">Additional Help</p>
-												<p className="text-sm font-medium text-gray-900">{(selectedBooking as CourierBooking).additionalHelp ? "Yes" : "No"}</p>
+												<p className="text-sm !text-gray-900">Additional Help</p>
+												<p className="text-sm font-medium !text-gray-900">{(selectedBooking as CourierBooking).additionalHelp ? "Yes" : "No"}</p>
 											</div>
 											<div>
-												<p className="text-sm text-gray-500">Parking Available</p>
-												<p className="text-sm font-medium text-gray-900">
+												<p className="text-sm !text-gray-900">Parking Available</p>
+												<p className="text-sm font-medium !text-gray-900">
 													{selectedBooking.parkingAvailable ? "Yes" : "No"}
 													{!selectedBooking.parkingAvailable && selectedBooking.parkingDistance > 0 && ` (${selectedBooking.parkingDistance}m)`}
 												</p>
@@ -497,26 +495,26 @@ function AdminBookingsContent() {
 								</div>
 							) : (
 								<div>
-									<h3 className="text-lg font-semibold text-gray-900 mb-3">Removal Details</h3>
+									<h3 className="text-lg font-semibold !text-gray-900 mb-3">Removal Details</h3>
 									<div className="grid grid-cols-2 gap-4">
 										<div>
-											<p className="text-sm text-gray-500">Date</p>
-											<p className="text-sm font-medium text-gray-900">{formatDate((selectedBooking as RemovalBooking).date)}</p>
+											<p className="text-sm !text-gray-900">Date</p>
+											<p className="text-sm font-medium !text-gray-900">{formatDate((selectedBooking as RemovalBooking).date)}</p>
 										</div>
 										<div>
-											<p className="text-sm text-gray-500">Time Slot</p>
-											<p className="text-sm font-medium text-gray-900">
+											<p className="text-sm !text-gray-900">Time Slot</p>
+											<p className="text-sm font-medium !text-gray-900">
 												{(selectedBooking as RemovalBooking).timeSlot}
 												{(selectedBooking as RemovalBooking).exactTime && ` - ${(selectedBooking as RemovalBooking).exactTime}`}
 											</p>
 										</div>
 										<div>
-											<p className="text-sm text-gray-500">Duration</p>
-											<p className="text-sm font-medium text-gray-900">{(selectedBooking as RemovalBooking).hours} hours</p>
+											<p className="text-sm !text-gray-900">Duration</p>
+											<p className="text-sm font-medium !text-gray-900">{(selectedBooking as RemovalBooking).hours} hours</p>
 										</div>
 										<div>
-											<p className="text-sm text-gray-500">Number of Movers</p>
-											<p className="text-sm font-medium text-gray-900">{(selectedBooking as RemovalBooking).men} men</p>
+											<p className="text-sm !text-gray-900">Number of Movers</p>
+											<p className="text-sm font-medium !text-gray-900">{(selectedBooking as RemovalBooking).men} men</p>
 										</div>
 									</div>
 								</div>
@@ -525,44 +523,44 @@ function AdminBookingsContent() {
 							{/* Special Instructions */}
 							{selectedBooking.specialInstructions && (
 								<div>
-									<h3 className="text-lg font-semibold text-gray-900 mb-2">Special Instructions</h3>
-									<p className="text-sm text-gray-700 bg-gray-50 p-3 rounded">{selectedBooking.specialInstructions}</p>
+									<h3 className="text-lg font-semibold !text-gray-900 mb-2">Special Instructions</h3>
+									<p className="text-sm !text-gray-900 bg-gray-50 p-3 rounded">{selectedBooking.specialInstructions}</p>
 								</div>
 							)}
 
 							{/* Pricing Breakdown */}
 							<div>
-								<h3 className="text-lg font-semibold text-gray-900 mb-3">Pricing Breakdown</h3>
+								<h3 className="text-lg font-semibold !text-gray-900 mb-3">Pricing Breakdown</h3>
 								<div className="bg-gray-50 p-4 rounded-lg space-y-2">
 									{selectedBooking.serviceType === "courier" ? (
 										<>
 											{(selectedBooking as CourierBooking).pricingBreakdown.itemsTotal && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Items Total</span>
+													<span className="!text-gray-600">Items Total</span>
 													<span className="font-medium">£{(selectedBooking as CourierBooking).pricingBreakdown.itemsTotal!.toFixed(2)}</span>
 												</div>
 											)}
 											{(selectedBooking as CourierBooking).pricingBreakdown.floorCharges && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Floor Charges</span>
+													<span className="!text-gray-900">Floor Charges</span>
 													<span className="font-medium">£{(selectedBooking as CourierBooking).pricingBreakdown.floorCharges!.toFixed(2)}</span>
 												</div>
 											)}
 											{(selectedBooking as CourierBooking).pricingBreakdown.distanceCharge && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Distance Charge</span>
+													<span className="!text-gray-900">Distance Charge</span>
 													<span className="font-medium">£{(selectedBooking as CourierBooking).pricingBreakdown.distanceCharge!.toFixed(2)}</span>
 												</div>
 											)}
 											{(selectedBooking as CourierBooking).pricingBreakdown.parkingCharge && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Parking Charge</span>
+													<span className="!text-gray-900">Parking Charge</span>
 													<span className="font-medium">£{(selectedBooking as CourierBooking).pricingBreakdown.parkingCharge!.toFixed(2)}</span>
 												</div>
 											)}
 											{(selectedBooking as CourierBooking).pricingBreakdown.additionalHelpCharge && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Additional Help</span>
+													<span className="!text-gray-900">Additional Help</span>
 													<span className="font-medium">£{(selectedBooking as CourierBooking).pricingBreakdown.additionalHelpCharge!.toFixed(2)}</span>
 												</div>
 											)}
@@ -571,37 +569,37 @@ function AdminBookingsContent() {
 										<>
 											{(selectedBooking as RemovalBooking).pricingBreakdown.baseRate && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Base Rate</span>
+													<span className="!text-gray-900">Base Rate</span>
 													<span className="font-medium">£{(selectedBooking as RemovalBooking).pricingBreakdown.baseRate!.toFixed(2)}</span>
 												</div>
 											)}
 											{(selectedBooking as RemovalBooking).pricingBreakdown.exactTimeCharge && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Exact Time Charge</span>
+													<span className="!text-gray-900">Exact Time Charge</span>
 													<span className="font-medium">£{(selectedBooking as RemovalBooking).pricingBreakdown.exactTimeCharge!.toFixed(2)}</span>
 												</div>
 											)}
 											{(selectedBooking as RemovalBooking).pricingBreakdown.bookingDateSurcharge && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Date Surcharge</span>
+													<span className="!text-gray-900">Date Surcharge</span>
 													<span className="font-medium">£{(selectedBooking as RemovalBooking).pricingBreakdown.bookingDateSurcharge!.toFixed(2)}</span>
 												</div>
 											)}
 											{(selectedBooking as RemovalBooking).pricingBreakdown.floorCharges && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Floor Charges</span>
+													<span className="!text-gray-900">Floor Charges</span>
 													<span className="font-medium">£{(selectedBooking as RemovalBooking).pricingBreakdown.floorCharges!.toFixed(2)}</span>
 												</div>
 											)}
 											{(selectedBooking as RemovalBooking).pricingBreakdown.parkingCharge && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Parking Charge</span>
+													<span className="!text-gray-900">Parking Charge</span>
 													<span className="font-medium">£{(selectedBooking as RemovalBooking).pricingBreakdown.parkingCharge!.toFixed(2)}</span>
 												</div>
 											)}
 											{(selectedBooking as RemovalBooking).pricingBreakdown.distanceCharge && (
 												<div className="flex justify-between text-sm">
-													<span className="text-gray-600">Distance Charge</span>
+													<span className="!text-gray-900">Distance Charge</span>
 													<span className="font-medium">£{(selectedBooking as RemovalBooking).pricingBreakdown.distanceCharge!.toFixed(2)}</span>
 												</div>
 											)}
@@ -609,11 +607,11 @@ function AdminBookingsContent() {
 												<>
 													<div className="border-t border-gray-300 my-2"></div>
 													<div className="flex justify-between text-sm">
-														<span className="text-gray-600">Subtotal (Ex VAT)</span>
+														<span className="!text-gray-900">Subtotal (Ex VAT)</span>
 														<span className="font-medium">£{(selectedBooking as RemovalBooking).subtotalExVat.toFixed(2)}</span>
 													</div>
 													<div className="flex justify-between text-sm">
-														<span className="text-gray-600">VAT (20%)</span>
+														<span className="!text-gray-900">VAT (20%)</span>
 														<span className="font-medium">£{(selectedBooking as RemovalBooking).vatAmount!.toFixed(2)}</span>
 													</div>
 												</>
@@ -622,8 +620,8 @@ function AdminBookingsContent() {
 									)}
 									<div className="border-t-2 border-gray-400 mt-2 pt-2">
 										<div className="flex justify-between">
-											<span className="font-semibold text-gray-900">Total Amount</span>
-											<span className="font-bold text-lg text-gray-900">£{selectedBooking.totalAmount.toFixed(2)}</span>
+											<span className="font-semibold !text-gray-900">Total Amount</span>
+											<span className="font-bold text-lg !text-gray-900">£{selectedBooking.totalAmount.toFixed(2)}</span>
 										</div>
 									</div>
 								</div>
@@ -631,16 +629,24 @@ function AdminBookingsContent() {
 
 							{/* Metadata */}
 							<div className="border-t pt-4">
-								<div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
+								<div className="grid grid-cols-2 gap-4 text-sm !text-gray-900">
 									<div>
-										<p className="font-medium">Booking ID</p>
-										<p className="font-mono text-xs">{selectedBooking._id}</p>
+										<p className="font-medium !text-gray-900">Booking ID</p>
+										<p className="font-mono text-xs !text-gray-900">{selectedBooking._id}</p>
 									</div>
 									<div>
-										<p className="font-medium">Created</p>
-										<p>{formatDateTime(selectedBooking.createdAt.toString())}</p>
+										<p className="font-medium !text-gray-900">Created</p>
+										<p className="!text-gray-900">{formatDateTime(selectedBooking.createdAt.toString())}</p>
 									</div>
 								</div>
+							</div>
+
+							{/* Delete Booking */}
+							<div className="border-t pt-4">
+								<button onClick={() => deleteBooking(selectedBooking._id)} className=" px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium flex items-center justify-center gap-2">
+									<span>🗑️</span>
+									<span>Delete Booking</span>
+								</button>
 							</div>
 						</div>
 					</div>
