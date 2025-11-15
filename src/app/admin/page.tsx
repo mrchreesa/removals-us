@@ -2,12 +2,23 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import AdminAuthGuard from "@/components/shared/admin-auth-guard";
+import { useAdminAuth } from "@/contexts/AdminAuthContext";
 
 export default function AdminHomePage() {
+	return (
+		<AdminAuthGuard>
+			<AdminHomeContent />
+		</AdminAuthGuard>
+	);
+}
+
+function AdminHomeContent() {
+	const { isSuperAdmin } = useAdminAuth();
 	const [stats, setStats] = useState({
 		totalBookings: 0,
 		pendingBookings: 0,
-		completedBookings: 0,
+		paidBookings: 0,
 		totalRevenue: 0,
 	});
 
@@ -25,7 +36,7 @@ export default function AdminHomePage() {
 				setStats({
 					totalBookings: bookings.length,
 					pendingBookings: bookings.filter((b: any) => b.status === "pending").length,
-					completedBookings: bookings.filter((b: any) => b.status === "completed").length,
+					paidBookings: bookings.filter((b: any) => b.paymentStatus === "paid").length,
 					totalRevenue: bookings.reduce((sum: number, b: any) => sum + b.totalAmount, 0),
 				});
 			}
@@ -42,7 +53,7 @@ export default function AdminHomePage() {
 			</div>
 
 			{/* Quick Stats */}
-			<div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+			<div className={`grid grid-cols-1 ${isSuperAdmin ? "md:grid-cols-4" : "md:grid-cols-3"} gap-6 mb-12`}>
 				<div className="bg-white rounded-lg shadow-lg p-8 border-t-4 border-blue-500">
 					<div className="text-gray-600 text-sm font-medium uppercase tracking-wider mb-2">Total Bookings</div>
 					<div className="text-4xl font-bold text-gray-900">{stats.totalBookings}</div>
@@ -52,13 +63,15 @@ export default function AdminHomePage() {
 					<div className="text-4xl font-bold text-gray-900">{stats.pendingBookings}</div>
 				</div>
 				<div className="bg-white rounded-lg shadow-lg p-8 border-t-4 border-green-500">
-					<div className="text-gray-600 text-sm font-medium uppercase tracking-wider mb-2">Completed</div>
-					<div className="text-4xl font-bold text-gray-900">{stats.completedBookings}</div>
+					<div className="text-gray-600 text-sm font-medium uppercase tracking-wider mb-2">Paid</div>
+					<div className="text-4xl font-bold text-gray-900">{stats.paidBookings}</div>
 				</div>
-				<div className="bg-white rounded-lg shadow-lg p-8 border-t-4 border-purple-500">
-					<div className="text-gray-600 text-sm font-medium uppercase tracking-wider mb-2">Total Revenue</div>
-					<div className="text-4xl font-bold text-gray-900">£{stats.totalRevenue.toFixed(2)}</div>
-				</div>
+				{isSuperAdmin && (
+					<div className="bg-white rounded-lg shadow-lg p-8 border-t-4 border-purple-500">
+						<div className="text-gray-600 text-sm font-medium uppercase tracking-wider mb-2">Total Revenue</div>
+						<div className="text-4xl font-bold text-gray-900">£{stats.totalRevenue.toFixed(2)}</div>
+					</div>
+				)}
 			</div>
 
 			{/* Quick Actions */}

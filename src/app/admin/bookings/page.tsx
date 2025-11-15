@@ -2,10 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { CourierBooking, RemovalBooking } from "@/services/mongodb-booking.service";
+import AdminAuthGuard from "@/components/shared/admin-auth-guard";
+import { useAdminAuth } from "@/contexts/AdminAuthContext";
 
 type Booking = (CourierBooking | RemovalBooking) & { _id: string };
 
 export default function AdminBookingsPage() {
+	return (
+		<AdminAuthGuard>
+			<AdminBookingsContent />
+		</AdminAuthGuard>
+	);
+}
+
+function AdminBookingsContent() {
+	const { isSuperAdmin } = useAdminAuth();
 	const [bookings, setBookings] = useState<Booking[]>([]);
 	const [filteredBookings, setFilteredBookings] = useState<Booking[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -197,7 +208,7 @@ export default function AdminBookingsPage() {
 				</div>
 
 				{/* Stats Cards */}
-				<div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+				<div className={`grid grid-cols-1 ${isSuperAdmin ? "md:grid-cols-4" : "md:grid-cols-3"} gap-6 mb-8`}>
 					<div className="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
 						<div className="text-gray-600 text-sm font-medium">Total Bookings</div>
 						<div className="text-3xl font-bold text-gray-900 mt-2">{bookings.length}</div>
@@ -207,13 +218,15 @@ export default function AdminBookingsPage() {
 						<div className="text-3xl font-bold text-gray-900 mt-2">{bookings.filter((b) => b.status === "pending").length}</div>
 					</div>
 					<div className="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
-						<div className="text-gray-600 text-sm font-medium">Completed</div>
-						<div className="text-3xl font-bold text-gray-900 mt-2">{bookings.filter((b) => b.status === "completed").length}</div>
+						<div className="text-gray-600 text-sm font-medium">Paid</div>
+						<div className="text-3xl font-bold text-gray-900 mt-2">{bookings.filter((b) => (b as any).paymentStatus === "paid").length}</div>
 					</div>
-					<div className="bg-white rounded-lg shadow p-6 border-l-4 border-purple-500">
-						<div className="text-gray-600 text-sm font-medium">Total Revenue</div>
-						<div className="text-3xl font-bold text-gray-900 mt-2">£{bookings.reduce((sum, b) => sum + b.totalAmount, 0).toFixed(2)}</div>
-					</div>
+					{isSuperAdmin && (
+						<div className="bg-white rounded-lg shadow p-6 border-l-4 border-purple-500">
+							<div className="text-gray-600 text-sm font-medium">Total Revenue</div>
+							<div className="text-3xl font-bold text-gray-900 mt-2">£{bookings.reduce((sum, b) => sum + b.totalAmount, 0).toFixed(2)}</div>
+						</div>
+					)}
 				</div>
 
 				{/* Filters */}
