@@ -6,6 +6,8 @@ export interface ITestimonial1CardData {
 	company: string;
 	initials?: string;
 	bgColor?: string;
+	rating?: number;
+	date?: string;
 }
 export const Testimonial1CardData: ITestimonial1CardData[] = [
 	{
@@ -16,6 +18,8 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Google Customer",
 		initials: "AA",
 		bgColor: "#4F46E5",
+		rating: 5,
+		date: "2 weeks ago",
 	},
 	{
 		src: "/img/testimonial/2.jpg",
@@ -25,6 +29,8 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Google Customer",
 		initials: "BU",
 		bgColor: "#7C3AED",
+		rating: 5,
+		date: "3 weeks ago",
 	},
 	{
 		src: "/img/testimonial/1.jpg",
@@ -34,6 +40,8 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Google Customer",
 		initials: "MW",
 		bgColor: "#DB2777",
+		rating: 5,
+		date: "1 month ago",
 	},
 	{
 		src: "/img/testimonial/2.jpg",
@@ -43,6 +51,8 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Google Customer",
 		initials: "MI",
 		bgColor: "#059669",
+		rating: 5,
+		date: "1 month ago",
 	},
 	{
 		src: "/img/testimonial/1.jpg",
@@ -52,6 +62,8 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Google Customer",
 		initials: "SA",
 		bgColor: "#DC2626",
+		rating: 5,
+		date: "2 months ago",
 	},
 	{
 		src: "/img/testimonial/2.jpg",
@@ -61,6 +73,8 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Local Guide",
 		initials: "LM",
 		bgColor: "#EA580C",
+		rating: 5,
+		date: "2 months ago",
 	},
 	{
 		src: "/img/testimonial/1.jpg",
@@ -70,6 +84,8 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Google Customer",
 		initials: "PM",
 		bgColor: "#0891B2",
+		rating: 5,
+		date: "3 months ago",
 	},
 	{
 		src: "/img/testimonial/2.jpg",
@@ -79,6 +95,8 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Google Customer",
 		initials: "BS",
 		bgColor: "#0D9488",
+		rating: 5,
+		date: "3 months ago",
 	},
 	{
 		src: "/img/testimonial/1.jpg",
@@ -88,6 +106,8 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Google Customer",
 		initials: "CW",
 		bgColor: "#0284C7",
+		rating: 5,
+		date: "4 months ago",
 	},
 	{
 		src: "/img/testimonial/2.jpg",
@@ -97,5 +117,7 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 		company: "Local Guide",
 		initials: "JI",
 		bgColor: "#2563EB",
+		rating: 5,
+		date: "5 months ago",
 	},
 ];
