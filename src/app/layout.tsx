@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Roboto, Urbanist } from "next/font/google";
-import Footer from "@/components/footer/footer";
-import Header from "@/components/header/header";
-import ScrollToTop from "@/components/scroll-top/scroll-top";
 import { LocationProvider } from "@/contexts/LocationContext";
+import ConditionalLayout from "@/components/shared/conditional-layout";
 
 import "./assets/css/bootstrap.min.css";
 import "./assets/css/line-awesome.min.css";
@@ -68,10 +66,7 @@ export default function RootLayout({
 		<html lang="en">
 			<body className={`${roboto.className} ${urbanist.className}`}>
 				<LocationProvider>
-					<Header />
-					{children}
-					<ScrollToTop />
-					<Footer />
+					<ConditionalLayout>{children}</ConditionalLayout>
 				</LocationProvider>
 			</body>
 		</html>

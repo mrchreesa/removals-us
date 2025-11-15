@@ -2,8 +2,8 @@ class StrapiBookingService {
 	private apiUrl: string;
 
 	constructor() {
-		// Use Next.js API route for secure token handling
-		this.apiUrl = "/api/bookings";
+		// Use MongoDB API route instead of Strapi
+		this.apiUrl = "/api/bookings-mongo";
 	}
 
 	/**
