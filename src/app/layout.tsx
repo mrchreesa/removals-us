@@ -63,12 +63,12 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		// <html lang="en">
-		// 	<body className={`${roboto.className} ${urbanist.className}`}>
-		// 		<LocationProvider>
-		// 			<ConditionalLayout>{children}</ConditionalLayout>
-		// 		</LocationProvider>
-		// 	</body>
-		// </html>
+		<html lang="en">
+			<body className={`${roboto.className} ${urbanist.className}`}>
+				{/* <LocationProvider>
+					<ConditionalLayout>{children}</ConditionalLayout>
+				</LocationProvider> */}
+			</body>
+		</html>
 	);
 }
