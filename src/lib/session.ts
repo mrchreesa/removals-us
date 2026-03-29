@@ -7,15 +7,7 @@ export interface SessionData {
 	isLoggedIn: boolean;
 }
 
-// Generate a secure session password using: openssl rand -base64 32
-const sessionPassword = process.env.SESSION_SECRET || "complex_password_at_least_32_characters_long_change_this_in_production";
-
-if (!process.env.SESSION_SECRET && process.env.NODE_ENV === "production") {
-	console.warn("⚠️  Warning: SESSION_SECRET is not set in production environment!");
-}
-
-export const sessionOptions: SessionOptions = {
-	password: sessionPassword,
+const baseSessionOptions: Omit<SessionOptions, "password"> = {
 	cookieName: "admin_session",
 	cookieOptions: {
 		httpOnly: true,
@@ -26,9 +18,26 @@ export const sessionOptions: SessionOptions = {
 	},
 };
 
+function getSessionPassword() {
+	const sessionPassword = process.env.SESSION_SECRET;
+
+	if (!sessionPassword) {
+		throw new Error("SESSION_SECRET is required");
+	}
+
+	if (sessionPassword.length < 32) {
+		throw new Error("SESSION_SECRET must be at least 32 characters long");
+	}
+
+	return sessionPassword;
+}
+
 export async function getSession(): Promise<IronSession<SessionData>> {
 	const cookieStore = await cookies();
-	return getIronSession<SessionData>(cookieStore, sessionOptions);
+	return getIronSession<SessionData>(cookieStore, {
+		...baseSessionOptions,
+		password: getSessionPassword(),
+	});
 }
 
 export async function requireAuth(): Promise<AdminWithoutPassword> {

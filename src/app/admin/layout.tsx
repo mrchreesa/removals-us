@@ -8,8 +8,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 	const { admin, logout, isSuperAdmin } = useAdminAuth();
 	const pathname = usePathname();
 
-	// Don't show header on login, setup pages
-	const isAuthPage = pathname === "/admin/login" || pathname === "/admin/setup";
+	// Don't show header on login page
+	const isAuthPage = pathname === "/admin/login";
 
 	if (isAuthPage) {
 		return <>{children}</>;

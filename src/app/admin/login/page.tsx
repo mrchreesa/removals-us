@@ -48,6 +48,9 @@ export default function AdminLoginPage() {
 
 				{/* Login Form */}
 				<div className="bg-white rounded-lg shadow-xl p-8">
+					<div className="mb-6 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+						First-time setup is done from the terminal with <code className="font-mono">npm run admin:seed -- --username &lt;name&gt; --email &lt;email&gt; --password &lt;password&gt;</code>.
+					</div>
 					<form onSubmit={handleSubmit} className="space-y-6">
 						{/* Error Message */}
 						{error && (
@@ -88,15 +91,6 @@ export default function AdminLoginPage() {
 						</button>
 					</form>
 
-					{/* First Time Setup Link */}
-					<div className="mt-6 text-center">
-						<p className="text-sm text-gray-600">
-							First time setup?{" "}
-							<Link href="/admin/setup" className="text-blue-600 hover:text-blue-800 font-medium">
-								Initialize Super Admin
-							</Link>
-						</p>
-					</div>
 				</div>
 
 				{/* Back to Site Link */}

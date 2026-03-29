@@ -89,6 +89,20 @@ export interface RemovalBooking {
 class MongoDBBookingService {
 	private collectionName = "bookings";
 
+	private serializeBooking<T extends { _id?: ObjectId | string }>(booking: T | null) {
+		if (!booking) {
+			return null;
+		}
+
+		const { _id, ...rest } = booking as T & { _id?: ObjectId | string };
+		const id = typeof _id === "string" ? _id : _id?.toString();
+
+		return {
+			...rest,
+			...(id ? { _id: id, id } : {}),
+		};
+	}
+
 	/**
 	 * Create a new booking for courier service
 	 */
@@ -167,10 +181,7 @@ class MongoDBBookingService {
 
 			return {
 				success: true,
-				data: {
-					id: result.insertedId.toString(),
-					...insertedBooking,
-				},
+				data: this.serializeBooking(insertedBooking),
 			};
 		} catch (error: any) {
 			console.error("Error creating courier booking in MongoDB:", error);
@@ -260,10 +271,7 @@ class MongoDBBookingService {
 
 			return {
 				success: true,
-				data: {
-					id: result.insertedId.toString(),
-					...insertedBooking,
-				},
+				data: this.serializeBooking(insertedBooking),
 			};
 		} catch (error: any) {
 			console.error("Error creating removal booking in MongoDB:", error);
@@ -285,7 +293,7 @@ class MongoDBBookingService {
 				return { success: false, error: "Booking not found" };
 			}
 
-			return { success: true, data: booking as CourierBooking | RemovalBooking };
+			return { success: true, data: this.serializeBooking(booking as CourierBooking | RemovalBooking) as CourierBooking | RemovalBooking };
 		} catch (error: any) {
 			console.error("Error fetching booking from MongoDB:", error);
 			return { success: false, error: error.message || "An error occurred while fetching the booking" };
@@ -326,7 +334,7 @@ class MongoDBBookingService {
 
 			const bookings = await collection.find(query).sort({ createdAt: -1 }).toArray();
 
-			return { success: true, data: bookings as Array<CourierBooking | RemovalBooking> };
+			return { success: true, data: bookings.map((booking) => this.serializeBooking(booking as CourierBooking | RemovalBooking)) as Array<CourierBooking | RemovalBooking> };
 		} catch (error: any) {
 			console.error("Error fetching bookings from MongoDB:", error);
 			return { success: false, error: error.message || "An error occurred while fetching bookings" };
@@ -349,7 +357,7 @@ class MongoDBBookingService {
 
 			const updatedBooking = await collection.findOne({ _id: new ObjectId(id) });
 
-			return { success: true, data: updatedBooking };
+			return { success: true, data: this.serializeBooking(updatedBooking) };
 		} catch (error: any) {
 			console.error("Error updating booking status in MongoDB:", error);
 			return { success: false, error: error.message || "An error occurred while updating the booking" };
@@ -388,7 +396,7 @@ class MongoDBBookingService {
 
 			const updatedBooking = await collection.findOne({ _id: new ObjectId(id) });
 
-			return { success: true, data: updatedBooking };
+			return { success: true, data: this.serializeBooking(updatedBooking) };
 		} catch (error: any) {
 			console.error("Error updating booking payment details in MongoDB:", error);
 			return { success: false, error: error.message || "An error occurred while updating payment details" };

@@ -39,7 +39,7 @@ function AdminBookingsContent() {
 	const fetchBookings = async () => {
 		try {
 			setLoading(true);
-			const response = await fetch("/api/bookings-mongo");
+			const response = await fetch("/api/admin/bookings");
 			const result = await response.json();
 
 			if (result.success) {
@@ -78,7 +78,7 @@ function AdminBookingsContent() {
 
 	const updateBookingStatus = async (bookingId: string, newStatus: string) => {
 		try {
-			const response = await fetch(`/api/bookings-mongo?id=${bookingId}`, {
+			const response = await fetch(`/api/admin/bookings/${bookingId}`, {
 				method: "PATCH",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ status: newStatus }),
@@ -104,7 +104,7 @@ function AdminBookingsContent() {
 		if (!confirm("Are you sure you want to delete this booking?")) return;
 
 		try {
-			const response = await fetch(`/api/bookings-mongo?id=${bookingId}`, {
+			const response = await fetch(`/api/admin/bookings/${bookingId}`, {
 				method: "DELETE",
 			});
 

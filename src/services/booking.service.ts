@@ -1,9 +1,8 @@
-class StrapiBookingService {
+class BookingService {
 	private apiUrl: string;
 
 	constructor() {
-		// Use MongoDB API route instead of Strapi
-		this.apiUrl = "/api/bookings-mongo";
+		this.apiUrl = "/api/bookings";
 	}
 
 	/**
@@ -36,7 +35,6 @@ class StrapiBookingService {
 		routeDistance?: number;
 	}): Promise<{ success: boolean; data?: any; error?: string }> {
 		try {
-			// Transform selected items to match Strapi's line-item component
 			const items = formData.selectedItems.map((item) => ({
 				category: item.category,
 				item: item.item,
@@ -203,4 +201,4 @@ class StrapiBookingService {
 }
 
 // Export singleton instance
-export const strapiBookingService = new StrapiBookingService();
+export const bookingService = new BookingService();

@@ -21,12 +21,17 @@ export interface AdminWithoutPassword extends Omit<Admin, "password"> {
 }
 
 const COLLECTION_NAME = "admins";
+const MIN_ADMIN_PASSWORD_LENGTH = 8;
 
 export class AdminService {
 	/**
 	 * Create a new admin user
 	 */
 	static async createAdmin(adminData: { username: string; email: string; password: string; role: AdminRole; createdBy?: string }): Promise<AdminWithoutPassword> {
+		if (adminData.password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+			throw new Error(`Password must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters long`);
+		}
+
 		const db = await getDatabase();
 		const collection = db.collection(COLLECTION_NAME);
 
@@ -176,6 +181,10 @@ export class AdminService {
 	 * Change admin password
 	 */
 	static async changePassword(id: string, newPassword: string): Promise<boolean> {
+		if (newPassword.length < MIN_ADMIN_PASSWORD_LENGTH) {
+			throw new Error(`Password must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters long`);
+		}
+
 		const db = await getDatabase();
 		const collection = db.collection(COLLECTION_NAME);
 
@@ -186,25 +195,4 @@ export class AdminService {
 		return result.modifiedCount > 0;
 	}
 
-	/**
-	 * Initialize first super admin (for setup)
-	 */
-	static async initializeSuperAdmin(username: string, email: string, password: string): Promise<AdminWithoutPassword> {
-		const db = await getDatabase();
-		const collection = db.collection(COLLECTION_NAME);
-
-		// Check if any admin exists
-		const adminCount = await collection.countDocuments({});
-
-		if (adminCount > 0) {
-			throw new Error("Admin users already exist. Use the admin panel to create new admins.");
-		}
-
-		return this.createAdmin({
-			username,
-			email,
-			password,
-			role: "super_admin",
-		});
-	}
 }

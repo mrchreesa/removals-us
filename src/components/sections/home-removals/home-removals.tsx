@@ -3,7 +3,7 @@
 import React, { useMemo, useState, useEffect } from "react";
 import MainBtn from "@/components/shared/button/main-btn";
 import { useLocationContext } from "@/contexts/LocationContext";
-import { strapiBookingService } from "@/services/strapi-booking.service";
+import { bookingService } from "@/services/booking.service";
 import LocationStep from "@/components/shared/form/location-step";
 import "@/app/assets/css/courier-service-form.css";
 
@@ -212,7 +212,7 @@ function HomeRemovals() {
 			const vatAmount = subtotalExVat * 0.2;
 			const totalAmount = subtotalExVat * 1.2;
 
-			const result = await strapiBookingService.createRemovalBooking({
+			const result = await bookingService.createRemovalBooking({
 				name,
 				email,
 				phone,

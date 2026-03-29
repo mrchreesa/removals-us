@@ -28,7 +28,7 @@ function AdminHomeContent() {
 
 	const fetchStats = async () => {
 		try {
-			const response = await fetch("/api/bookings-mongo");
+			const response = await fetch("/api/admin/bookings");
 			const result = await response.json();
 
 			if (result.success) {

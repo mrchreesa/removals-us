@@ -6,7 +6,7 @@ import { MovingCategoriesData, FloorOptions } from "@/data/moving-items-seed";
 import MainBtn from "../button/main-btn";
 import { FiSearch, FiPlus, FiMinus, FiX } from "react-icons/fi";
 import { useLocationContext } from "@/contexts/LocationContext";
-import { strapiBookingService } from "@/services/strapi-booking.service";
+import { bookingService } from "@/services/booking.service";
 import LocationStep from "./location-step";
 
 interface SelectedItem {
@@ -471,7 +471,7 @@ const CourierServiceForm: React.FC = () => {
 			const additionalHelpCharge = calculateAdditionalHelpCharge();
 			const totalAmount = calculateSubtotal();
 
-			const result = await strapiBookingService.createCourierBooking({
+			const result = await bookingService.createCourierBooking({
 				name: data.name,
 				email: data.email,
 				phone: data.phone,

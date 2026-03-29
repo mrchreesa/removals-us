@@ -1,80 +1,192 @@
 import { NextRequest, NextResponse } from "next/server";
-import { headers } from "next/headers";
 import Stripe from "stripe";
+import { Collection } from "mongodb";
+import { getDatabase } from "@/lib/mongodb";
 import { mongoDBBookingService } from "@/services/mongodb-booking.service";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-	apiVersion: "2025-09-30.clover",
-});
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
+const stripe = stripeSecretKey
+	? new Stripe(stripeSecretKey, {
+			apiVersion: "2025-09-30.clover",
+	  })
+	: null;
+
+const WEBHOOK_EVENTS_COLLECTION = "stripe_webhook_events";
+const WEBHOOK_PROCESSING_LEASE_MS = 5 * 60 * 1000;
+
+interface StripeWebhookEventRecord {
+	eventId: string;
+	type: string;
+	bookingId: string | null;
+	status: "processing" | "processed" | "failed";
+	createdAt: Date;
+	updatedAt: Date;
+	processedAt?: Date;
+	leaseExpiresAt?: Date;
+	lastError?: string | null;
+}
+
+let webhookEventsCollectionPromise: Promise<Collection<StripeWebhookEventRecord>> | undefined;
+
+async function getWebhookEventsCollection() {
+	if (!webhookEventsCollectionPromise) {
+		webhookEventsCollectionPromise = (async () => {
+			const db = await getDatabase();
+			const collection = db.collection<StripeWebhookEventRecord>(WEBHOOK_EVENTS_COLLECTION);
+			await collection.createIndex({ eventId: 1 }, { unique: true });
+			return collection;
+		})().catch((error) => {
+			webhookEventsCollectionPromise = undefined;
+			throw error;
+		});
+	}
+
+	return webhookEventsCollectionPromise;
+}
+
+function isDuplicateKeyError(error: unknown): error is { code: number } {
+	return typeof error === "object" && error !== null && "code" in error && (error as { code: number }).code === 11000;
+}
+
+async function acquireEventLease(eventId: string, type: string, bookingId: string | null) {
+	const collection = await getWebhookEventsCollection();
+	const now = new Date();
+	const leaseExpiresAt = new Date(now.getTime() + WEBHOOK_PROCESSING_LEASE_MS);
+
+	try {
+		const result = await collection.updateOne(
+			{
+				eventId,
+				status: { $ne: "processed" },
+				$or: [{ leaseExpiresAt: { $exists: false } }, { leaseExpiresAt: { $lt: now } }],
+			},
+			{
+				$setOnInsert: {
+					eventId,
+					createdAt: now,
+				},
+				$set: {
+					type,
+					bookingId,
+					status: "processing",
+					updatedAt: now,
+					leaseExpiresAt,
+					lastError: null,
+				},
+			},
+			{ upsert: true }
+		);
+
+		return result.upsertedCount > 0 || result.modifiedCount > 0;
+	} catch (error) {
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+
+		const existing = await collection.findOne({ eventId });
+		if (!existing) {
+			return false;
+		}
+
+		if (existing.status === "processed") {
+			return false;
+		}
+
+		if (existing.leaseExpiresAt && existing.leaseExpiresAt >= now) {
+			return false;
+		}
+
+		return false;
+	}
+}
+
+async function markEventProcessed(eventId: string, bookingId: string | null) {
+	const collection = await getWebhookEventsCollection();
+	const now = new Date();
+
+	await collection.updateOne(
+		{ eventId },
+		{
+			$set: {
+				bookingId,
+				status: "processed",
+				updatedAt: now,
+				processedAt: now,
+			},
+			$unset: {
+				leaseExpiresAt: "",
+				lastError: "",
+			},
+		}
+	);
+}
+
+async function markEventFailed(eventId: string, errorMessage: string) {
+	const collection = await getWebhookEventsCollection();
+	await collection.updateOne(
+		{ eventId },
+		{
+			$set: {
+				status: "failed",
+				updatedAt: new Date(),
+				lastError: errorMessage,
+				leaseExpiresAt: new Date(0),
+			},
+		}
+	);
+}
 
 export async function POST(request: NextRequest) {
+	if (!stripe || !webhookSecret) {
+		return NextResponse.json({ error: "Stripe not configured" }, { status: 500 });
+	}
+
 	try {
 		const body = await request.text();
-		const headersList = await headers();
-		const signature = headersList.get("stripe-signature");
+		const signature = request.headers.get("stripe-signature");
 
 		if (!signature) {
-			console.error("❌ No Stripe signature found in request");
 			return NextResponse.json({ error: "No signature provided" }, { status: 400 });
 		}
 
-		if (!webhookSecret) {
-			console.error("❌ STRIPE_WEBHOOK_SECRET not configured");
-			return NextResponse.json({ error: "Webhook secret not configured" }, { status: 500 });
-		}
-
-		// Verify the webhook signature
 		let event: Stripe.Event;
 		try {
 			event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-		} catch (err: any) {
-			console.error("❌ Webhook signature verification failed:", err.message);
-			return NextResponse.json({ error: `Webhook Error: ${err.message}` }, { status: 400 });
+		} catch (error: any) {
+			return NextResponse.json({ error: `Webhook Error: ${error.message}` }, { status: 400 });
 		}
 
-		console.log("✅ Webhook signature verified. Event type:", event.type);
-
-		// Handle the event
-		switch (event.type) {
-			case "checkout.session.completed": {
-				const session = event.data.object as Stripe.Checkout.Session;
-				await handleCheckoutSessionCompleted(session);
-				break;
-			}
-
-			case "payment_intent.succeeded": {
-				const paymentIntent = event.data.object as Stripe.PaymentIntent;
-				await handlePaymentIntentSucceeded(paymentIntent);
-				break;
-			}
-
-			case "payment_intent.payment_failed": {
-				const paymentIntent = event.data.object as Stripe.PaymentIntent;
-				await handlePaymentIntentFailed(paymentIntent);
-				break;
-			}
-
-			case "charge.succeeded": {
-				const charge = event.data.object as Stripe.Charge;
-				console.log("💳 Charge succeeded:", charge.id);
-				// Additional charge handling if needed
-				break;
-			}
-
-			case "charge.failed": {
-				const charge = event.data.object as Stripe.Charge;
-				console.log("❌ Charge failed:", charge.id);
-				// Additional charge handling if needed
-				break;
-			}
-
-			default:
-				console.log(`ℹ️  Unhandled event type: ${event.type}`);
+		if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.expired") {
+			console.log(`ℹ️ Unhandled Stripe event type: ${event.type}`);
+			return NextResponse.json({ received: true }, { status: 200 });
 		}
 
-		// Return a 200 response to acknowledge receipt of the event
+		const session = event.data.object as Stripe.Checkout.Session;
+		const bookingId = getBookingId(session);
+		const hasLease = await acquireEventLease(event.id, event.type, bookingId);
+
+		if (!hasLease) {
+			return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
+		}
+
+		try {
+			switch (event.type) {
+				case "checkout.session.completed":
+					await handleCheckoutSessionCompleted(session);
+					break;
+				case "checkout.session.expired":
+					await handleCheckoutSessionExpired(session);
+					break;
+			}
+
+			await markEventProcessed(event.id, bookingId);
+		} catch (error: any) {
+			await markEventFailed(event.id, error.message || "Webhook processing failed");
+			throw error;
+		}
+
 		return NextResponse.json({ received: true }, { status: 200 });
 	} catch (error: any) {
 		console.error("❌ Webhook handler error:", error);
@@ -82,102 +194,64 @@ export async function POST(request: NextRequest) {
 	}
 }
 
-/**
- * Handle successful checkout session completion
- */
-async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) {
-	console.log("🎉 Checkout session completed:", session.id);
-
-	// Extract booking ID from metadata
+function getBookingId(session: Stripe.Checkout.Session) {
 	const bookingId = session.metadata?.bookingId;
-
 	if (!bookingId) {
-		console.warn("⚠️  No bookingId found in session metadata");
-		return;
+		return null;
 	}
 
-	console.log("📦 Updating booking:", bookingId);
-
-	// Update booking status to confirmed/paid
-	const result = await mongoDBBookingService.updateBookingStatus(bookingId, "confirmed");
-
-	if (result.success) {
-		console.log("✅ Booking status updated to confirmed:", bookingId);
-
-		// You can also update payment details if needed
-		await mongoDBBookingService.updateBookingPaymentDetails(bookingId, {
-			paymentStatus: "paid",
-			paymentIntentId: session.payment_intent as string,
-			stripeSessionId: session.id,
-			amountPaid: session.amount_total ? session.amount_total / 100 : 0,
-			currency: session.currency || "gbp",
-			paidAt: new Date(),
-		});
-
-		console.log("✅ Payment details updated for booking:", bookingId);
-	} else {
-		console.error("❌ Failed to update booking status:", result.error);
+	const normalized = String(bookingId).trim();
+	if (!normalized || normalized === "undefined" || normalized === "null") {
+		return null;
 	}
+
+	return normalized;
 }
 
-/**
- * Handle successful payment intent
- */
-async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent) {
-	console.log("💰 Payment intent succeeded:", paymentIntent.id);
-
-	// Extract booking ID from metadata
-	const bookingId = paymentIntent.metadata?.bookingId;
-
-	if (!bookingId) {
-		console.warn("⚠️  No bookingId found in payment intent metadata");
+async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) {
+	if (session.status !== "complete" || session.payment_status !== "paid") {
 		return;
 	}
 
-	console.log("📦 Processing payment for booking:", bookingId);
+	const bookingId = getBookingId(session);
+	if (!bookingId) {
+		console.warn("⚠️ No valid bookingId found in checkout.session.completed metadata");
+		return;
+	}
 
-	// Update booking payment status
-	const result = await mongoDBBookingService.updateBookingPaymentDetails(bookingId, {
+	const statusResult = await mongoDBBookingService.updateBookingStatus(bookingId, "confirmed");
+	if (!statusResult.success) {
+		throw new Error(statusResult.error || "Failed to update booking status");
+	}
+
+	const paymentResult = await mongoDBBookingService.updateBookingPaymentDetails(bookingId, {
 		paymentStatus: "paid",
-		paymentIntentId: paymentIntent.id,
-		amountPaid: paymentIntent.amount / 100,
-		currency: paymentIntent.currency,
+		paymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : undefined,
+		stripeSessionId: session.id,
+		amountPaid: session.amount_total ? session.amount_total / 100 : 0,
+		currency: session.currency || "gbp",
 		paidAt: new Date(),
 	});
 
-	if (result.success) {
-		console.log("✅ Payment details updated for booking:", bookingId);
-	} else {
-		console.error("❌ Failed to update payment details:", result.error);
+	if (!paymentResult.success) {
+		throw new Error(paymentResult.error || "Failed to update payment details");
 	}
 }
 
-/**
- * Handle failed payment intent
- */
-async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
-	console.log("❌ Payment intent failed:", paymentIntent.id);
-
-	// Extract booking ID from metadata
-	const bookingId = paymentIntent.metadata?.bookingId;
-
+async function handleCheckoutSessionExpired(session: Stripe.Checkout.Session) {
+	const bookingId = getBookingId(session);
 	if (!bookingId) {
-		console.warn("⚠️  No bookingId found in payment intent metadata");
+		console.warn("⚠️ No valid bookingId found in checkout.session.expired metadata");
 		return;
 	}
 
-	console.log("📦 Marking payment as failed for booking:", bookingId);
-
-	// Update booking payment status
-	const result = await mongoDBBookingService.updateBookingPaymentDetails(bookingId, {
+	const paymentResult = await mongoDBBookingService.updateBookingPaymentDetails(bookingId, {
 		paymentStatus: "failed",
-		paymentIntentId: paymentIntent.id,
-		paymentFailureReason: paymentIntent.last_payment_error?.message,
+		stripeSessionId: session.id,
+		paymentFailureReason: "Checkout session expired",
 	});
 
-	if (result.success) {
-		console.log("✅ Payment failure recorded for booking:", bookingId);
-	} else {
-		console.error("❌ Failed to update payment failure:", result.error);
+	if (!paymentResult.success) {
+		throw new Error(paymentResult.error || "Failed to record payment failure");
 	}
 }

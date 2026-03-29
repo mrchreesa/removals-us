@@ -33,6 +33,9 @@ export async function POST(request: NextRequest) {
 		if (!username || !email || !password || !role) {
 			return NextResponse.json({ success: false, error: "All fields are required" }, { status: 400 });
 		}
+		if (password.length < 8) {
+			return NextResponse.json({ success: false, error: "Password must be at least 8 characters long" }, { status: 400 });
+		}
 
 		if (role !== "admin" && role !== "super_admin") {
 			return NextResponse.json({ success: false, error: "Invalid role" }, { status: 400 });
@@ -57,6 +60,9 @@ export async function POST(request: NextRequest) {
 		}
 		if (error.message === "Forbidden: Super admin access required") {
 			return NextResponse.json({ success: false, error: "Super admin access required" }, { status: 403 });
+		}
+		if (error.message === "Username or email already exists" || error.message.startsWith("Password must be at least")) {
+			return NextResponse.json({ success: false, error: error.message }, { status: 400 });
 		}
 		return NextResponse.json({ success: false, error: error.message || "Failed to create admin" }, { status: 500 });
 	}

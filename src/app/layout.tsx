@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { Roboto, Urbanist } from "next/font/google";
 import { LocationProvider } from "@/contexts/LocationContext";
 import ConditionalLayout from "@/components/shared/conditional-layout";
 
+import "@fontsource-variable/roboto/wght.css";
+import "@fontsource-variable/roboto/wght-italic.css";
+import "@fontsource-variable/urbanist/wght.css";
 import "./assets/css/bootstrap.min.css";
 import "./assets/css/line-awesome.min.css";
 import "./assets/css/animate.css";
@@ -11,20 +13,16 @@ import "./globals.css";
 import "./assets/css/courier-service-form.css";
 import "./assets/css/responsive.css";
 
-const urbanist = Urbanist({
-	weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
-	subsets: ["latin"],
-	variable: "--font-urbanist",
-});
-
-const roboto = Roboto({
-	weight: ["100", "300", "400", "500", "700", "900"],
-	style: ["normal", "italic"],
-	subsets: ["latin"],
-	display: "swap",
-});
+function getMetadataBase() {
+	try {
+		return new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://fantasticmoves.co.uk");
+	} catch {
+		return new URL("https://fantasticmoves.co.uk");
+	}
+}
 
 export const metadata: Metadata = {
+	metadataBase: getMetadataBase(),
 	title: "Fantastic Moves | Removals & Courier Service",
 	description: "Fast, reliable removals and courier service across the UK at the best prices. Home, office, and same-day deliveries with expert care. Book online in minutes!",
 	keywords: ["Removals", "Courier Service", "UK", "Best Prices", "London", "House Moves", "Office Moves", "Man With A Van", "Fast Delivery", "Insured Courier", "Expert Team", "24/7 Service", "Same Day Delivery", "Packing Service"],
@@ -64,7 +62,7 @@ export default function RootLayout({
 }>) {
 	return (
 		<html lang="en">
-			<body className={`${roboto.className} ${urbanist.className}`}>
+			<body>
 				<LocationProvider>
 					<ConditionalLayout>{children}</ConditionalLayout>
 				</LocationProvider>

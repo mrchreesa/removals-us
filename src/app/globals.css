@@ -75,6 +75,13 @@ Css Indexing
 ============================================= */
 @import "tailwindcss";
 
+:root {
+	--font-body: "Roboto Variable", "Roboto", "Helvetica Neue", Arial, sans-serif;
+	--font-urbanist: "Urbanist Variable", "Urbanist", "Avenir Next", "Segoe UI", sans-serif;
+	--font-geist-sans: var(--font-body);
+	--font-geist-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
 html,
 body {
 	height: 100%;
@@ -83,7 +90,7 @@ body {
 }
 
 body {
-	font-family: "Roboto", sans-serif;
+	font-family: var(--font-body);
 	font-size: 15px;
 	line-height: 20px;
 	font-weight: 400;
@@ -101,7 +108,7 @@ h4,
 h5,
 h6 {
 	position: relative;
-	font-family: "Urbanist", sans-serif;
+	font-family: var(--font-urbanist);
 	font-weight: 500;
 	margin: 0;
 	color: #253745;
@@ -130,7 +137,7 @@ a {
 }
 
 p {
-	font-family: "Roboto", sans-serif;
+	font-family: var(--font-body);
 	font-size: 16px;
 	font-weight: 400;
 	line-height: 28px;
