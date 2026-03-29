@@ -12,7 +12,7 @@ function TermsAndConditionsPage() {
 						<div className="col-lg-12">
 							<div className="terms-content">
 								<p className="text-muted mb-4">
-									<strong>Effective date: October 2025</strong>
+									<strong>Effective date: October 2026</strong>
 								</p>
 
 								<p className="mb-4">Welcome to Fantastic Moves Ltd, London's trusted removals and courier specialists. By booking or using our services, you agree to be bound by these Terms & Conditions ("Terms").</p>
