@@ -5,7 +5,15 @@ if (!process.env.MONGODB_URL) {
 }
 
 const uri = process.env.MONGODB_URL;
-const options = {};
+const options = {
+	// Connection timeout settings
+	serverSelectionTimeoutMS: 5000,
+	socketTimeoutMS: 45000,
+	// Connection pool settings to maintain active connections
+	maxPoolSize: 10,
+	minPoolSize: 1,
+	maxIdleTimeMS: 30000,
+};
 
 let client: MongoClient;
 let clientPromise: Promise<MongoClient>;

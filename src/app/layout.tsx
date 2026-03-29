@@ -65,9 +65,9 @@ export default function RootLayout({
 	return (
 		<html lang="en">
 			<body className={`${roboto.className} ${urbanist.className}`}>
-				{/* <LocationProvider>
+				<LocationProvider>
 					<ConditionalLayout>{children}</ConditionalLayout>
-				</LocationProvider> */}
+				</LocationProvider>
 			</body>
 		</html>
 	);
