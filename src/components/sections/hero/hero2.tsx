@@ -23,9 +23,10 @@ function Hero2({}) {
 				delay: 5000,
 				disableOnInteraction: false,
 			}}
-			loop={true}
-			effect="fade"
-			speed={1000}
+		loop={true}
+		effect="fade"
+		fadeEffect={{ crossFade: true }}
+		speed={1000}
 		>
 			{HeroData.map((slide, i) => (
 				<SwiperSlide key={i}>

@@ -33,7 +33,7 @@ function Footer({}) {
 									</p>
 								</div>
 							</div>
-							<div className="col-lg-5 col-md-6 com-sm-12  ">
+							<div className="col-lg-5 col-md-6 col-sm-12">
 								<div className="row">
 									<div className="col-lg-6 col-md-6 col-12">
 										<h6>Company</h6>

@@ -17,9 +17,9 @@ export default function Header2({}: props) {
 							<div className="header-inner-box">
 								<HeaderLogo src="/img/logo.png" />
 								{/* Mobile Call Button - visible only on mobile */}
-								<a href="tel:02080905669" className="md:!hidden !flex items-center justify-center !text-gray-300 transition-colors" style={{ cursor: "pointer" }} aria-label="Call us">
-									<span className="text-md mr-1">Instant Quote</span>
-									<i className="las la-phone text-2xl" />
+								<a href="tel:02080905669" className="md:!hidden !flex items-center justify-center !text-gray-300 transition-colors flex-shrink-0 ml-auto mr-2" style={{ cursor: "pointer" }} aria-label="Call us">
+									<span className="text-xs sm:text-sm mr-1 whitespace-nowrap">Instant Quote</span>
+									<i className="las la-phone text-xl sm:text-2xl" />
 								</a>
 								<NavMenu navMenuData={navMenuData} />
 								{/* <HeaderSearch /> */}
