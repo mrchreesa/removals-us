@@ -18,11 +18,11 @@ function Feature2({}) {
 	const [dropoffError, setDropoffError] = useState("");
 	const [mounted, setMounted] = useState(false);
 
-	// Set initial values from context only on client side to avoid hydration errors
+	// Set values from context only on client side to avoid hydration errors (no default addresses)
 	useEffect(() => {
 		setMounted(true);
-		setPickupAddress(locationState.pickupAddress || "Manchester");
-		setDropoffAddress(locationState.dropoffAddress || "London");
+		setPickupAddress(locationState.pickupAddress || "");
+		setDropoffAddress(locationState.dropoffAddress || "");
 	}, [locationState.pickupAddress, locationState.dropoffAddress]);
 
 	// Early route calculation using Google Maps JS API (loaded via Wrapper)
@@ -51,7 +51,7 @@ function Feature2({}) {
 							origin: pickupAddress,
 							destination: dropoffAddress,
 							travelMode: (window as any).google.maps.TravelMode.DRIVING,
-							region: "GB",
+							region: "US",
 						},
 						(result: google.maps.DirectionsResult | null, status: google.maps.DirectionsStatus) => {
 							if (status === (window as any).google.maps.DirectionsStatus.OK && result && result.routes.length > 0 && result.routes[0].legs && result.routes[0].legs.length > 0) {
@@ -65,7 +65,7 @@ function Feature2({}) {
 								// If route cannot be calculated, clear distance so discount isn't applied incorrectly
 								setRouteDistance(0, 0);
 							}
-						}
+						},
 					);
 				} catch (e) {
 					setRouteDistance(0, 0);
@@ -109,7 +109,7 @@ function Feature2({}) {
 						<div className="md:row mt-20 md:mt-8 overflow-visible">
 							<div className="col-12 overflow-visible">
 								<div className="bg-gray-50 p-8 rounded-2xl shadow-lg overflow-visible">
-									<h3 className="text-2xl font-bold text-center pb-4 text-gray-800">Get Your Quote</h3>
+									<h3 className="text-2xl font-bold text-center pb-4 text-gray-800">Get an Estimate</h3>
 
 									<div className="flex flex-col lg:flex-row gap-6 items-center overflow-visible">
 										{/* Pickup Address */}
@@ -119,7 +119,7 @@ function Feature2({}) {
 												setPickupAddress(value);
 												setPickupError("");
 											}}
-											placeholder="Start typing pickup address..."
+											placeholder="e.g. 500 N Michigan Ave, Chicago, IL 60611"
 											className="flex-1 w-full"
 											error={pickupError}
 											isLandingPage={true}
@@ -141,7 +141,7 @@ function Feature2({}) {
 												setDropoffAddress(value);
 												setDropoffError("");
 											}}
-											placeholder="Start typing drop-off address..."
+											placeholder="e.g. 101 W Wisconsin Ave, Milwaukee, WI 53203"
 											className="flex-1 w-full"
 											error={dropoffError}
 											isLandingPage={true}

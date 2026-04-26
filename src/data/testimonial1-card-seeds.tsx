@@ -24,7 +24,7 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 	{
 		src: "/img/testimonial/2.jpg",
 		alt: "Google Review",
-		comment: "Ensured all my items were delivered to my new home safely & promptly thank you so much for your efficiency I would definitely recommend to friends & family and look forward to using your services again in the future. Well presented, on time, professional and good service charge, I honestly can't thank you enough :) especially for making the process feel and run much smoother!",
+		comment: "They got everything to my new home safely and on time—thank you for the solid efficiency. I would definitely recommend them to friends and family and I look forward to using them again. Professional, on time, and fair pricing—I honestly can’t thank you enough, especially for making the whole process so much easier!",
 		name: "Burcu Uyanik",
 		company: "Google Customer",
 		initials: "BU",
@@ -35,7 +35,7 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 	{
 		src: "/img/testimonial/1.jpg",
 		alt: "Google Review",
-		comment: "Can't praise this company enough. Friendly, professional and they respected my home and belongings. They both worked really hard, nothing was too much for them, considering I live very high up and there is no lift. Would highly recommend this company! Good price too 👍👍👍👍",
+		comment: "Can’t say enough good things. Friendly, professional, and they treated my home and my stuff with care. They worked really hard—nothing was too much, even though I’m way up and there’s no elevator. I’d use them again in a heartbeat. Great price too 👍👍👍👍",
 		name: "Micky Walsh",
 		company: "Google Customer",
 		initials: "MW",
@@ -57,7 +57,7 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 	{
 		src: "/img/testimonial/1.jpg",
 		alt: "Google Review",
-		comment: "Amazing service, communication was clear, concise and solid! Very friendly staff did an amazing job. Burcu was very helpful, especially considering I needed my move to be done on short notice on the same day. Thanks Burcu!",
+		comment: "Amazing service—communication was clear, concise, and on point! The team was very friendly. They were especially helpful when I needed a same-day move on super short notice. Thank you for pulling it off!",
 		name: "Shakil Ahmed",
 		company: "Google Customer",
 		initials: "SA",
@@ -68,7 +68,7 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 	{
 		src: "/img/testimonial/2.jpg",
 		alt: "Google Review",
-		comment: "Fantastic experience booking these guys. Couldn't of asked for a better service. Very fast and efficient. Would definitely recommend and will be using again!!",
+		comment: "Fantastic experience booking with this crew. Couldn’t have asked for a better service—fast, efficient, and friendly. I’d recommend them to anyone and I’ll use them again!",
 		name: "L M",
 		company: "Local Guide",
 		initials: "LM",
@@ -79,7 +79,7 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 	{
 		src: "/img/testimonial/1.jpg",
 		alt: "Google Review",
-		comment: "Great service from start to finish. Good communications throughout, and delivery was prompt, efficient and friendly. Would thoroughly recommend.",
+		comment: "Great service from start to finish. Solid communication throughout, and the delivery was prompt, efficient, and friendly. I’d recommend them in a second.",
 		name: "Paul Mepham",
 		company: "Google Customer",
 		initials: "PM",
@@ -90,7 +90,7 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 	{
 		src: "/img/testimonial/2.jpg",
 		alt: "Google Review",
-		comment: "Really good 2 pick ups on same day and delivery next day nice and early, driver helped both ends and good communication throughout, thanks",
+		comment: "Really smooth—two pickups the same day and delivery the next morning. The driver helped on both ends and communication was great the whole time. Thanks!",
 		name: "Bob Smith",
 		company: "Google Customer",
 		initials: "BS",
@@ -101,7 +101,7 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 	{
 		src: "/img/testimonial/1.jpg",
 		alt: "Google Review",
-		comment: "Great service, collected one day delivered the next. Very quick to reply to messages and very professional service.",
+		comment: "Great service—picked up one day, delivered the next. Very quick to reply to messages and the whole process felt professional from start to finish.",
 		name: "Chris Wentworth",
 		company: "Google Customer",
 		initials: "CW",
@@ -112,7 +112,7 @@ export const Testimonial1CardData: ITestimonial1CardData[] = [
 	{
 		src: "/img/testimonial/2.jpg",
 		alt: "Google Review",
-		comment: "Very good service for good price compared to other delivery company. Did a move for me on Christmas eve",
+		comment: "Very good value compared to other companies I called. They handled a move for me on Christmas Eve—saved my holiday. Would use again.",
 		name: "Jahvou Irish",
 		company: "Local Guide",
 		initials: "JI",

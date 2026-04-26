@@ -1,21 +1,15 @@
 import React from "react";
-import Link from "next/link";
 import FooterSocial from "./footer-social";
 
 function FooterBottom({}) {
 	return (
 		<div className="footer-bottom">
 			<div className="container">
-				<div className="row justify-content-center">
-					<div className="col-xl-3 col-lg-4 col-12">
-						<p className="copyright-line">© 2026 Fantastic Moves. All rights reserved.</p>
+				<div className="row justify-content-center align-items-center">
+					<div className="col-xl-6 col-lg-6 col-12 text-center text-lg-start">
+						<p className="copyright-line mb-0">© 2026 Fantastic Moves. All rights reserved.</p>
 					</div>
-					<div className="col-xl-6 col-lg-5 col-12">
-						<p className="privacy">
-							<Link href="/terms-and-conditions">Terms &amp; Conditions</Link>
-						</p>
-					</div>
-					<div className="col-xl-3 col-lg-3 col-12 text-end">
+					<div className="col-xl-6 col-lg-6 col-12 text-center text-lg-end mt-3 mt-lg-0">
 						<FooterSocial />
 					</div>
 				</div>

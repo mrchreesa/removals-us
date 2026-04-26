@@ -13,7 +13,7 @@ function PricingCards() {
 								<div className="pricing-head">
 									<h4 className="sub-title">{item.title}</h4>
 									<h2 className="price">
-										<span>£</span>
+										<span>$</span>
 										{item.price}
 									</h2>
 									<p>{item.freightType}</p>

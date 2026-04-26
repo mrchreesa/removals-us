@@ -20,16 +20,16 @@ function Footer({}) {
 								</div>
 								<div className="contact-info">
 									<p>
-										<b>Location:</b> 1 Larchfield House, Highbury Estate, London, N5 2DE
+										<b>Location:</b> 200 W Jackson Blvd, Suite 1500, Chicago, IL 60606
 									</p>
 									<p>
-										<b>Phone:</b> 0203 793 9350
+										<b>Phone:</b> (312) 555-0198
 									</p>
 									<p>
-										<b>E-mail:</b> info@fantasticmoves.co.uk
+										<b>Email:</b> info@fantasticmoves.com
 									</p>
 									<p>
-										<b>Opening Hours:</b> 08:00 AM - 06:00 PM
+										<b>Hours:</b> 8:00 a.m. – 6:00 p.m. (CT), Mon–Fri
 									</p>
 								</div>
 							</div>

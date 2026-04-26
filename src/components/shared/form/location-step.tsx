@@ -31,7 +31,6 @@ interface LocationStepProps {
 	// Optional customization
 	title?: string;
 	description?: string;
-	showPrefilledMessage?: boolean;
 	errors?: {
 		pickupLocation?: string;
 		deliveryLocation?: string;
@@ -41,17 +40,17 @@ interface LocationStepProps {
 	previousButtonText?: string;
 	nextButtonText?: string;
 	className?: string;
+	/** When true, show a static demo placeholder instead of the Google Maps route preview (e.g. courier flow). */
+	demoRoutePreview?: boolean;
 }
 
-const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor, deliveryLocation, deliveryFloor, pickupLiftAvailable = false, deliveryLiftAvailable = false, onPickupLocationChange, onPickupFloorChange, onDeliveryLocationChange, onDeliveryFloorChange, onPickupLiftAvailableChange, onDeliveryLiftAvailableChange, onPrevious, onNext, title = "Where are you moving from and to?", description = "Enter your pickup and delivery locations", showPrefilledMessage = true, errors, previousButtonText = "Previous", nextButtonText = "Next Step", className = "" }) => {
+const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor, deliveryLocation, deliveryFloor, pickupLiftAvailable = false, deliveryLiftAvailable = false, onPickupLocationChange, onPickupFloorChange, onDeliveryLocationChange, onDeliveryFloorChange, onPickupLiftAvailableChange, onDeliveryLiftAvailableChange, onPrevious, onNext, title = "Where are you moving from and to?", description = "Enter your pickup and delivery locations", errors, previousButtonText = "Previous", nextButtonText = "Next Step", className = "", demoRoutePreview = false }) => {
 	const { locationState } = useLocationContext();
-	console.log(pickupFloor, deliveryFloor);
 	return (
 		<div className={`space-y-6 lg:space-y-8 ${className}`}>
 			<div className="text-center lg:text-left">
 				<h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2">{title}</h2>
 				<p className="text-gray-600 text-sm sm:text-base mb-4">{description}</p>
-				{showPrefilledMessage && locationState.pickupAddress && locationState.dropoffAddress && <div className="inline-flex bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">✓ Addresses pre-filled from your quote</div>}
 			</div>
 
 			{/* Layout: Left address forms, Right map */}
@@ -64,7 +63,7 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 						<div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-gray-900">
 							<div className="md:col-span-3">
 								<label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
-								<AddressInput value={pickupLocation} onChange={onPickupLocationChange} placeholder="Birnam Rd, Finsbury Park, London" error={errors?.pickupLocation} />
+								<AddressInput value={pickupLocation} onChange={onPickupLocationChange} placeholder="e.g. 200 W Jackson Blvd, Chicago, IL 60606" error={errors?.pickupLocation} />
 							</div>
 							<div>
 								<label className="block text-sm  font-medium text-gray-700 mb-2">Floor</label>
@@ -82,7 +81,7 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 							<div className="mt-4 pt-4 border-t border-gray-200">
 								<label className="flex items-center gap-3 cursor-pointer group">
 									<input type="checkbox" checked={pickupLiftAvailable} onChange={(e) => onPickupLiftAvailableChange?.(e.target.checked)} className="w-5 h-5 text-blue-500 border-2 border-gray-300 rounded cursor-pointer transition-all duration-200" />
-									<span className="text-sm font-medium text-gray-700 group-hover:text-blue-600 transition-colors">Lift available?</span>
+									<span className="text-sm font-medium text-gray-700 group-hover:text-blue-600 transition-colors">Elevator available?</span>
 								</label>
 							</div>
 						)}
@@ -94,7 +93,7 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 						<div className="grid grid-cols-1 sm:grid-cols-4 gap-4 bg- text-gray-900">
 							<div className="md:col-span-3">
 								<label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
-								<AddressInput value={deliveryLocation} onChange={onDeliveryLocationChange} placeholder="Collings Cl, London N22 8RL, UK" error={errors?.deliveryLocation} />
+								<AddressInput value={deliveryLocation} onChange={onDeliveryLocationChange} placeholder="e.g. 400 N Water St, Milwaukee, WI 53202" error={errors?.deliveryLocation} />
 							</div>
 							<div>
 								<label className="block text-sm font-medium text-gray-700 mb-2">Floor</label>
@@ -112,7 +111,7 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 							<div className="mt-4 pt-4 border-t border-gray-200 ">
 								<label className="flex items-center gap-3 cursor-pointer group">
 									<input type="checkbox" checked={deliveryLiftAvailable} onChange={(e) => onDeliveryLiftAvailableChange?.(e.target.checked)} className="w-5 h-5 text-blue-500 border-2 border-gray-300 rounded cursor-pointer transition-all duration-200" />
-									<span className="text-sm font-medium text-gray-700 group-hover:text-blue-600 transition-colors">Lift available?</span>
+									<span className="text-sm font-medium text-gray-700 group-hover:text-blue-600 transition-colors">Elevator available?</span>
 								</label>
 							</div>
 						)}
@@ -123,7 +122,13 @@ const LocationStep: React.FC<LocationStepProps> = ({ pickupLocation, pickupFloor
 				<div className="xl:sticky xl:top-6">
 					<div className="bg-white border-2 border-gray-200 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 lg:p-6 shadow-lg shadow-gray-200/50">
 						<h4 className="text-lg lg:text-xl font-semibold text-gray-900 mb-4">Route Preview</h4>
-						<DynamicRouteMap pickupAddress={locationState.pickupAddress} dropoffAddress={locationState.dropoffAddress} className="h-64 sm:h-80 lg:h-96 rounded-lg overflow-hidden" />
+						{demoRoutePreview ? (
+							<div className="h-64 sm:h-80 lg:h-96 rounded-lg border-2 border-dashed border-gray-900 bg-white flex items-center justify-center p-4">
+								<p className="text-center text-base sm:text-lg font-semibold text-black">Demo Route Preview Here</p>
+							</div>
+						) : (
+							<DynamicRouteMap pickupAddress={locationState.pickupAddress} dropoffAddress={locationState.dropoffAddress} className="h-64 sm:h-80 lg:h-96 rounded-lg overflow-hidden" />
+						)}
 					</div>
 				</div>
 			</div>

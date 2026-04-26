@@ -9,7 +9,7 @@ export const HeroData = [
 	},
 	{
 		title: "Fast, Reliable Delivery. Every Time.",
-		description: "Whether you're moving house or need a single item delivered, Fantastic Moves offers flexible solutions tailored to your needs with real-time tracking and insurance coverage.",
+		description: "Whether you're moving to a new home or need a single item delivered, Fantastic Moves offers flexible solutions tailored to your needs with real-time tracking and insurance coverage.",
 		background: "/img/slider/slide-2.png",
 		icon: "/img/icon/info/2.png",
 		infoTitle: "Our Vision",

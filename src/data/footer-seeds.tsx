@@ -9,7 +9,6 @@ export const FooterCompanyData: footerLink[] = [
 	{ href: "/testimonials", text: "Customer Reviews" },
 	{ href: "/pricing", text: "Pricing & Quotes" },
 	{ href: "/contact", text: "Contact" },
-	{ href: "/terms-and-conditions", text: "Terms & Conditions" },
 ];
 
 export const FooterServiceData: footerLink[] = [

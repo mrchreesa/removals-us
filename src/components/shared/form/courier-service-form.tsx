@@ -9,6 +9,11 @@ import { useLocationContext } from "@/contexts/LocationContext";
 import { bookingService } from "@/services/booking.service";
 import LocationStep from "./location-step";
 
+/** USD, pre-tax line items; sales tax applied as estimate (similar to Chicago combined rate). */
+const US_SALES_TAX_RATE = 0.1025;
+const PARKING_FREE_FT = 65;
+const DISTANCE_RATE_PER_MI_USD = 0.35;
+
 interface SelectedItem {
 	category: string;
 	item: string;
@@ -41,9 +46,9 @@ type FormData = {
 };
 
 interface PricingItem {
-	"Category": string;
-	"Item": string;
-	"Price (ex VAT)": number;
+	Category: string;
+	Item: string;
+	"Base price": number;
 }
 
 const CourierServiceForm: React.FC = () => {
@@ -84,7 +89,7 @@ const CourierServiceForm: React.FC = () => {
 			email: "",
 			phone: "",
 			parkingAvailable: true,
-			parkingDistance: 20,
+			parkingDistance: 0,
 			additionalHelp: false,
 		},
 	});
@@ -117,10 +122,10 @@ const CourierServiceForm: React.FC = () => {
 		},
 	});
 
-	// Pricing helper functions
 	const getItemPrice = (item: string): number => {
 		const pricingItem = pricingData.find((p) => p.Item === item);
-		return pricingItem ? pricingItem["Price (ex VAT)"] : 0;
+		if (!pricingItem) return 0;
+		return pricingItem["Base price"] ?? 0;
 	};
 
 	// Calculate total prices for all items with global first-item discount
@@ -174,17 +179,14 @@ const CourierServiceForm: React.FC = () => {
 		return found ? found.total : 0;
 	};
 
-	// Get floor percentage based on floor value and lift availability
-	// If lift is available, use 10% flat charge, otherwise use the floor-specific percentage
 	const getFloorPercentage = (floor: string, liftAvailable: boolean): number => {
-		// If lift is available and floor is not ground, always return 10%
-		if (liftAvailable && floor !== "Ground") {
+		if (liftAvailable && floor !== "Ground" && floor !== "Ground floor") {
 			return 10;
 		}
 
-		// Otherwise, use the standard floor charges
 		const floorMap: { [key: string]: number } = {
 			"Ground": 0,
+			"Ground floor": 0,
 			"1st floor": 15,
 			"2nd floor": 30,
 			"3rd floor": 45,
@@ -199,11 +201,7 @@ const CourierServiceForm: React.FC = () => {
 		const distance = locationState.routeDistance || 0;
 		if (distance === 0) return 0;
 
-		let charge = 0;
-
-		charge = distance * 0.25;
-
-		return charge;
+		return distance * DISTANCE_RATE_PER_MI_USD;
 	};
 
 	// Calculate parking charge
@@ -211,15 +209,11 @@ const CourierServiceForm: React.FC = () => {
 		const parkingAvailable = watch("parkingAvailable");
 		const parkingDistance = watch("parkingDistance");
 
-		// If parking is available (up to 20m), no charge
 		if (parkingAvailable) {
 			return 0;
 		}
 
-		// First 20m are free, charge for distance beyond that
-		const chargeableDistance = Math.max(0, parkingDistance - 20);
-
-		// Each 10m = 10% charge
+		const chargeableDistance = Math.max(0, parkingDistance - PARKING_FREE_FT);
 		const percentageCharge = (chargeableDistance / 10) * 10;
 
 		// Calculate base subtotal (items + floor charges)
@@ -277,18 +271,17 @@ const CourierServiceForm: React.FC = () => {
 		// Check if same day (today)
 		if (selectedDate.getTime() === today.getTime()) {
 			return {
-				charge: subtotalBeforeDateSurcharge * 0.5, // 50% surcharge
+				charge: subtotalBeforeDateSurcharge * 0.5,
 				percentage: 50,
-				label: "Same Day Booking",
+				label: "Same-day booking",
 			};
 		}
 
-		// Check if next day (tomorrow)
 		if (selectedDate.getTime() === tomorrow.getTime()) {
 			return {
-				charge: subtotalBeforeDateSurcharge * 0.25, // 25% surcharge
+				charge: subtotalBeforeDateSurcharge * 0.25,
 				percentage: 25,
-				label: "Next Day Booking",
+				label: "Next-day booking",
 			};
 		}
 
@@ -355,9 +348,12 @@ const CourierServiceForm: React.FC = () => {
 		// Calculate additional help charge
 		const additionalHelpCharge = calculateAdditionalHelpCharge();
 
-		// Return total with all charges including additional help
 		return baseSubtotal + pickupFloorCharge + deliveryFloorCharge + distanceCharge + parkingCharge + dateSurcharge.charge + additionalHelpCharge;
 	};
+
+	const getPreTaxTotal = (): number => calculateSubtotal();
+	const getTaxAmount = (): number => getPreTaxTotal() * US_SALES_TAX_RATE;
+	const getTotalWithTax = (): number => getPreTaxTotal() + getTaxAmount();
 
 	// Search functionality
 	const handleSearchChange = (value: string) => {
@@ -469,7 +465,9 @@ const CourierServiceForm: React.FC = () => {
 			const parkingCharge = calculateParkingCharge();
 			const dateSurchargeData = calculateDateSurcharge();
 			const additionalHelpCharge = calculateAdditionalHelpCharge();
-			const totalAmount = calculateSubtotal();
+			const preTaxTotal = getPreTaxTotal();
+			const taxAmount = getTaxAmount();
+			const totalAmount = getTotalWithTax();
 
 			const result = await bookingService.createCourierBooking({
 				name: data.name,
@@ -510,7 +508,7 @@ const CourierServiceForm: React.FC = () => {
 					allItemTotals.forEach(({ item, total }) => {
 						stripeLineItems.push({
 							name: `${item.item} (${item.category})`,
-							amount: Math.round(total * 100), // pence
+							amount: Math.round(total * 100),
 							quantity: item.quantity,
 							description: serviceDescription,
 						});
@@ -519,46 +517,55 @@ const CourierServiceForm: React.FC = () => {
 					// Add additional charges as separate line items if they exist
 					if (floorCharges > 0) {
 						stripeLineItems.push({
-							name: "Floor Charges",
+							name: "Access / floor charges",
 							amount: Math.round(floorCharges * 100),
 							quantity: 1,
-							description: `Pickup Floor: ${data.pickupFloor || "Ground"}, Delivery Floor: ${data.deliveryFloor || "Ground"}`,
+							description: `Pickup: ${data.pickupFloor || "Ground"} • Delivery: ${data.deliveryFloor || "Ground"}`,
 						});
 					}
 
 					if (distanceCharge > 0) {
 						stripeLineItems.push({
-							name: "Distance Charge",
+							name: "Mileage",
 							amount: Math.round(distanceCharge * 100),
 							quantity: 1,
-							description: `Route distance: ${locationState.routeDistance?.toFixed(1)} miles`,
+							description: `Route ≈ ${locationState.routeDistance?.toFixed(1)} miles @ $${DISTANCE_RATE_PER_MI_USD.toFixed(2)}/mi`,
 						});
 					}
 
 					if (parkingCharge > 0) {
 						stripeLineItems.push({
-							name: "Parking Distance Charge",
+							name: "Parking / carry distance",
 							amount: Math.round(parkingCharge * 100),
 							quantity: 1,
-							description: `Parking distance: ${data.parkingDistance}m`,
+							description: `From entrance: ${data.parkingDistance} ft (first ${PARKING_FREE_FT} ft free)`,
 						});
 					}
 
 					if (dateSurchargeData.charge > 0) {
 						stripeLineItems.push({
-							name: "Date Surcharge",
+							name: "Rush / date surcharge",
 							amount: Math.round(dateSurchargeData.charge * 100),
 							quantity: 1,
-							description: "Same-day or next-day booking",
+							description: dateSurchargeData.label,
 						});
 					}
 
 					if (additionalHelpCharge > 0) {
 						stripeLineItems.push({
-							name: "Additional Helper",
+							name: "Extra crew assistance",
 							amount: Math.round(additionalHelpCharge * 100),
 							quantity: 1,
-							description: "Extra helper for assistance",
+							description: "Additional help on the job",
+						});
+					}
+
+					if (taxAmount > 0) {
+						stripeLineItems.push({
+							name: "Estimated sales tax",
+							amount: Math.round(taxAmount * 100),
+							quantity: 1,
+							description: `Est. ${(US_SALES_TAX_RATE * 100).toFixed(2)}% (varies by location)`,
 						});
 					}
 
@@ -627,8 +634,8 @@ const CourierServiceForm: React.FC = () => {
 				{currentStep === 1 && (
 					<div className="space-y-6 lg:space-y-8 w-full">
 						<div className="text-center lg:text-left">
-							<h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2">Which item do you need to deliver?</h2>
-							<p className="text-gray-600 text-sm sm:text-base">Select items from categories or search for specific items</p>
+							<h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2">What are you shipping?</h2>
+							<p className="text-gray-600 text-sm sm:text-base">Add items from the categories, or search by name (Chicago-area pickup and delivery)</p>
 						</div>
 
 						{/* Layout: Left categories, Center content, Right selected items */}
@@ -739,7 +746,7 @@ const CourierServiceForm: React.FC = () => {
 										<div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-gray-200 rounded-xl shadow-lg z-50">
 											<div className="p-4 text-center">
 												<p className="text-gray-500 mb-2">No items found for "{customItem}"</p>
-												<p className="text-gray-600 font-medium">Please give us a call for a quick estimation</p>
+												<p className="text-gray-600 font-medium">Call us for a quick quote on custom items</p>
 											</div>
 										</div>
 									)}
@@ -849,12 +856,16 @@ const CourierServiceForm: React.FC = () => {
 													const subtotal = allItemTotals.reduce((total, result) => total + result.total, 0);
 													return (
 														<div className="subtotal-row">
-															<span className="subtotal-label">Subtotal</span>
-															<span className="subtotal-amount">£{subtotal.toFixed(2)}</span>
+															<span className="subtotal-label">Items subtotal (USD)</span>
+															<span className="subtotal-amount">${subtotal.toFixed(2)}</span>
 														</div>
 													);
 												})()}
-												<p className="!text-xs text-gray-500 mt-2 mb-0">{locationState.routeDistance && locationState.routeDistance > 0 ? `Distance: ${locationState.routeDistance} mi. Floor and mileage charges added in the final step.` : "Enter pickup and delivery addresses to determine any distance discounts. Floor and mileage charges are added in the final step."}</p>
+												<p className="!text-xs text-gray-500 mt-2 mb-0">
+													{locationState.routeDistance && locationState.routeDistance > 0
+														? `Route ≈ ${locationState.routeDistance} mi. Stairs, elevator, and mileage are finalized in the next steps.`
+														: "Enter pickup and delivery to apply route-based discounts (under 30 miles). Stairs, elevator, and fees are added in the last step."}
+												</p>
 											</div>
 										</>
 									)}
@@ -915,6 +926,7 @@ const CourierServiceForm: React.FC = () => {
 							pickupFloor: errors.pickupFloor?.message,
 							deliveryFloor: errors.deliveryFloor?.message,
 						}}
+						demoRoutePreview
 					/>
 				)}
 
@@ -957,14 +969,14 @@ const CourierServiceForm: React.FC = () => {
 
 										<div>
 											<label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-											<Controller name="phone" control={control} rules={{ required: "Phone number is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 text-gray-800 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="tel" placeholder="+44 7XXX XXXXXX" />} />
+											<Controller name="phone" control={control} rules={{ required: "Phone number is required" }} render={({ field }) => <input {...field} className="w-full px-4 py-3 text-gray-800 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="tel" placeholder="(312) 555-0198" />} />
 											{errors.phone && <p className="mt-1 text-sm text-red-600">{errors.phone.message}</p>}
 										</div>
 
 										<div>
 											<label className="block text-sm font-medium text-gray-700 mb-2">
-												Preferred Moving Date
-												<span className="ml-2 text-xs font-normal text-gray-500">(3-5 days collection to delivery)</span>
+												Preferred pickup / delivery date
+												<span className="ml-2 text-xs font-normal text-gray-500">(typical: 3–5 business days)</span>
 											</label>
 											<Controller name="movingDate" control={control} rules={{ required: "Moving date is required" }} render={({ field }) => <input {...field} className="w-full text-gray-800 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:shadow-md focus:shadow-blue-200/30 transition-all duration-200" type="date" />} />
 											{errors.movingDate && <p className="mt-1 text-sm text-red-600">{errors.movingDate.message}</p>}
@@ -990,22 +1002,22 @@ const CourierServiceForm: React.FC = () => {
 										{/* Parking Options */}
 										<div className="md:col-span-1">
 											<label className="block text-sm font-medium text-gray-700 mb-2">
-												Parking Distance from Entrance
-												<span className="ml-2 text-xs font-normal text-green-600">(First 20m free)</span>
+												Parking distance from the entrance
+												<span className="ml-2 text-xs font-normal text-green-600">(First {PARKING_FREE_FT} ft free)</span>
 											</label>
 											<Controller
 												name="parkingDistance"
 												control={control}
 												render={({ field }) => {
-													const chargeableDistance = Math.max(0, field.value - 20);
+													const chargeableDistance = Math.max(0, field.value - PARKING_FREE_FT);
 													const percentageCharge = (chargeableDistance / 10) * 10;
-													const isFree = field.value <= 20;
+													const isFree = field.value <= PARKING_FREE_FT;
 
 													return (
 														<div className="relative p-2 bg-gradient-to-br from-gray-50 to-blue-50 rounded-lg border-2 border-gray-200">
 															<div className="flex items-center justify-between mb-2">
 																<div className="flex items-center gap-2">
-																	<span className="text-sm font-bold text-gray-800">{field.value}m</span>
+																	<span className="text-sm font-bold text-gray-800">{field.value} ft</span>
 																	{isFree && (
 																		<div className="flex w-full justify-center">
 																			<div className="px-1 py-0.3 bg-green-100 text-green-700 rounded-full text-xs font-semibold  flex items-center gap-1">
@@ -1017,7 +1029,7 @@ const CourierServiceForm: React.FC = () => {
 																		</div>
 																	)}
 																</div>
-																{!isFree && <span className="text-xs text-gray-600">+{chargeableDistance}m charged</span>}
+																{!isFree && <span className="text-xs text-gray-600">+{chargeableDistance} ft overage</span>}
 															</div>
 
 															<div className="relative">
@@ -1030,15 +1042,14 @@ const CourierServiceForm: React.FC = () => {
 																	onChange={(e) => {
 																		const value = parseInt(e.target.value);
 																		field.onChange(value);
-																		setValue("parkingAvailable", value <= 20);
+																		setValue("parkingAvailable", value <= PARKING_FREE_FT);
 																	}}
 																	className="w-full h-1.5 rounded-lg appearance-none cursor-pointer parking-slider"
 																	style={{
 																		background: `linear-gradient(to right, 
 																			#10b981 0%, 
-																			#10b981 ${(30 / 200) * 100}%, 
-																			#fbbf24 ${(30 / 200) * 100}%, 
-																			#fbbf24 ${(100 / 200) * 100}%, 
+																			#10b981 ${(PARKING_FREE_FT / 200) * 100}%, 
+																			#fbbf24 ${(PARKING_FREE_FT / 200) * 100}%, 
 																			#fbbf24 100%)`,
 																	}}
 																/>
@@ -1100,8 +1111,8 @@ const CourierServiceForm: React.FC = () => {
 																</div>
 															</div>
 															<div className="mt-2">
-																<span className="text-sm font-semibold text-gray-900">Additional Helper (+1 man)</span>
-																<p className="!text-sm text-gray-600 mt-0.5 mb-0">Extra assistance for your move</p>
+																<span className="text-sm font-semibold text-gray-900">Extra help (+1 crew member)</span>
+																<p className="!text-sm text-gray-600 mt-0.5 mb-0">For heavy or awkward items at pickup or delivery</p>
 															</div>
 														</label>
 													</div>
@@ -1144,7 +1155,7 @@ const CourierServiceForm: React.FC = () => {
 													<div key={index} className="selected-item">
 														<div className="flex items-start justify-between mb-1 ml-1">
 															<h6 className="item-name flex-1 text-sm">{selectedItem.item}</h6>
-															<span className="text-sm font-semibold text-gray-700">£{itemTotal.toFixed(2)}</span>
+															<span className="text-sm font-semibold text-gray-700">${itemTotal.toFixed(2)}</span>
 														</div>
 														<div className="flex items-center justify-between">
 															<span className="text-xs text-gray-500">Qty: {selectedItem.quantity}</span>
@@ -1159,9 +1170,9 @@ const CourierServiceForm: React.FC = () => {
 										{/* Items Subtotal */}
 										<div className="mb-2 pb-2 border-b border-gray-200">
 											<div className="flex justify-between text-xs text-gray-600">
-												<span className="font-medium">Items Subtotal</span>
+												<span className="font-medium">Items subtotal</span>
 												<span className="font-medium">
-													£
+													$
 													{(() => {
 														const allItemTotals = calculateAllItemTotals();
 														return allItemTotals.reduce((total, result) => total + result.total, 0).toFixed(2);
@@ -1174,8 +1185,8 @@ const CourierServiceForm: React.FC = () => {
 										{locationState.routeDistance && locationState.routeDistance > 0 && (
 											<div className="mb-2 pb-2 border-b border-gray-200">
 												<div className="flex justify-between text-xs text-gray-600 mb-1">
-													<span>Distance ({locationState.routeDistance} mi)</span>
-													<span>£{calculateDistanceCharge().toFixed(2)}</span>
+													<span>Mileage ({locationState.routeDistance} mi @ ${DISTANCE_RATE_PER_MI_USD.toFixed(2)}/mi)</span>
+													<span>${calculateDistanceCharge().toFixed(2)}</span>
 												</div>
 											</div>
 										)}
@@ -1198,19 +1209,19 @@ const CourierServiceForm: React.FC = () => {
 														{pickupFloorCharge > 0 && (
 															<div className="flex justify-between text-xs text-gray-600 mb-1">
 																<span>
-																	Pickup Floor ({pickupFloor}
-																	{pickupLiftAvailable ? " - with lift" : ""})
+																	Pickup — {pickupFloor}
+																	{pickupLiftAvailable ? " (elevator)" : ""}
 																</span>
-																<span>£{pickupFloorCharge.toFixed(2)}</span>
+																<span>${pickupFloorCharge.toFixed(2)}</span>
 															</div>
 														)}
 														{deliveryFloorCharge > 0 && (
 															<div className="flex justify-between text-xs text-gray-600 mb-1">
 																<span>
-																	Delivery Floor ({deliveryFloor}
-																	{deliveryLiftAvailable ? " - with lift" : ""})
+																	Delivery — {deliveryFloor}
+																	{deliveryLiftAvailable ? " (elevator)" : ""}
 																</span>
-																<span>£{deliveryFloorCharge.toFixed(2)}</span>
+																<span>${deliveryFloorCharge.toFixed(2)}</span>
 															</div>
 														)}
 													</div>
@@ -1222,7 +1233,7 @@ const CourierServiceForm: React.FC = () => {
 											const parkingCharge = calculateParkingCharge();
 											const parkingAvailable = watch("parkingAvailable");
 											const parkingDistance = watch("parkingDistance");
-											const chargeableDistance = Math.max(0, parkingDistance - 20);
+											const chargeableDistance = Math.max(0, parkingDistance - PARKING_FREE_FT);
 											const percentageCharge = (chargeableDistance / 10) * 10;
 
 											return (
@@ -1230,8 +1241,8 @@ const CourierServiceForm: React.FC = () => {
 												!parkingAvailable && (
 													<div className="mb-2 pb-2 border-b border-gray-200">
 														<div className="flex justify-between text-xs text-gray-600 mb-1">
-															<span className="flex items-center gap-1">Parking Distance Charge</span>
-															<span>£{parkingCharge.toFixed(2)}</span>
+															<span className="flex items-center gap-1">Parking / carry ({percentageCharge}%)</span>
+															<span>${parkingCharge.toFixed(2)}</span>
 														</div>
 													</div>
 												)
@@ -1246,7 +1257,7 @@ const CourierServiceForm: React.FC = () => {
 													<div className="mb-2 pb-2 border-b border-gray-200">
 														<div className="flex justify-between text-xs text-gray-600 mb-1">
 															<span className="flex items-center gap-1">{dateSurcharge.label}</span>
-															<span>£{dateSurcharge.charge.toFixed(2)}</span>
+															<span>${dateSurcharge.charge.toFixed(2)}</span>
 														</div>
 													</div>
 												)
@@ -1262,18 +1273,30 @@ const CourierServiceForm: React.FC = () => {
 												additionalHelpCharge > 0 && (
 													<div className="mb-2 pb-2 border-b border-gray-200">
 														<div className="flex justify-between text-xs text-gray-600 mb-1">
-															<span className="flex items-center gap-1">Additional Helper</span>
-															<span>£{additionalHelpCharge.toFixed(2)}</span>
+															<span className="flex items-center gap-1">Extra help</span>
+															<span>${additionalHelpCharge.toFixed(2)}</span>
 														</div>
 													</div>
 												)
 											);
 										})()}
-										<div className="subtotal-row">
-											<span className="subtotal-label">Total </span>
-											<span className="subtotal-amount">£{calculateSubtotal().toFixed(2)}</span>
+										<div className="mb-2 pb-2 border-b border-gray-200">
+											<div className="flex justify-between text-xs text-gray-600">
+												<span className="font-medium">Subtotal (before tax)</span>
+												<span className="font-medium">${getPreTaxTotal().toFixed(2)}</span>
+											</div>
 										</div>
-										<p className="text-xs text-gray-500 mt-2 text-center">Final price includes all applicable charges</p>
+										<div className="mb-2 pb-2 border-b border-gray-200">
+											<div className="flex justify-between text-xs text-gray-600">
+												<span className="font-medium">Est. sales tax</span>
+												<span className="font-medium">${getTaxAmount().toFixed(2)}</span>
+											</div>
+										</div>
+										<div className="subtotal-row">
+											<span className="subtotal-label">Est. total (incl. tax)</span>
+											<span className="subtotal-amount">${getTotalWithTax().toFixed(2)}</span>
+										</div>
+										<p className="text-xs text-gray-500 mt-2 text-center">Tax rate is an estimate; actual rate depends on your service address</p>
 									</div>
 								</div>
 							</aside>

@@ -36,10 +36,10 @@ function CourierService() {
 					<div className="col-md-4 text-center">
 						<div className="service-feature">
 							<div className="feature-icon">
-								<i className="las la-pound-sign"></i>
+								<i className="las la-dollar-sign"></i>
 							</div>
-							<h5>Competitive Pricing</h5>
-							<p>Transparent pricing with no hidden fees. Get the best value for your money.</p>
+							<h5>Competitive pricing</h5>
+							<p>Upfront, transparent pricing in USD (before tax) with no surprise fees on standard routes.</p>
 						</div>
 					</div>
 				</div>

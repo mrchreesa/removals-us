@@ -5,7 +5,13 @@ import React from "react";
 function ContactPage({}) {
 	return (
 		<div>
-			<Breadcrumb bgClass="contact-bg" title="Contact" desc="We delivery products and services to our clients. We are committed to delivering the highest quality of service to our clients." href="/services" btnText="Our Services" />
+			<Breadcrumb
+				bgClass="contact-bg"
+				title="Contact"
+				desc="We deliver for homes and businesses across the Chicago area and beyond. Reach out for estimates, support, or questions about our services."
+				href="/services"
+				btnText="Our Services"
+			/>
 			<Contact />
 		</div>
 	);

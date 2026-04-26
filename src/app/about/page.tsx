@@ -10,7 +10,7 @@ import React from "react";
 function AboutPage({}) {
 	return (
 		<div>
-			<Breadcrumb bgClass="about-bg" title="About Us" desc="Fantastic Moves is a leading courier and delivery service provider in the UK. We offer a wide range of services to meet your needs." href="/services" btnText="Our Services" />
+			<Breadcrumb bgClass="service-bg" title="About Us" desc="Fantastic Moves is a leading courier and delivery service provider in the UK. We offer a wide range of services to meet your needs." href="/services" btnText="Our Services" />
 			<About1 /> <Expertise3 /> <Service2 /> <Testimonial3 />
 		</div>
 	);
