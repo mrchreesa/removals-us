@@ -5,7 +5,7 @@ import itemsData from "../../public/items.json";
 interface IRawItem {
 	Category: string;
 	Item: string;
-	["Price (ex VAT)"]: number;
+	"Base price": number;
 }
 
 const itemsByCategory = (categoryName: string): string[] => {
